@@ -1,0 +1,92 @@
+---
+title: Qué es Cloudflare R2
+description: Conoce Cloudflare R2, el almacenamiento de objetos compatible con S3 sin cargos por ancho de banda saliente (zero egress), ideal para imágenes, PDFs y backups.
+module: Almacenamiento de archivos con R2
+moduleNumber: 6
+moduleSlug: 06-almacenamiento-r2
+order: 1
+level: Intermedio
+duration: 10 min
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Comprender qué es el almacenamiento de objetos y qué diferencia a Cloudflare R2 de S3 tradicional.
+- Conocer el patrón recomendado de combinación entre R2 (binarios) y D1 (metadatos).
+
+## Explicación técnica
+
+**Cloudflare R2** es un servicio de almacenamiento de objetos distribuido globalmente y compatible con la API de Amazon S3. Su principal ventaja económica y arquitectónica es que **no cobra cargos por transferencia saliente (*egress*)**, eliminando facturas impredecibles al servir imágenes, vídeos, documentos o descargas.
+
+<ArchitectureDiagram
+	variant="r2-pipeline"
+	caption="Flujo recomendado para subir, validar y almacenar archivos con R2 y metadatos en D1."
+/>
+
+## Conceptos fundamentales
+
+- **Bucket**: contenedor lógico de objetos (por ejemplo `app-media-prod`).
+- **Key (clave)**: ruta única del objeto dentro del bucket (`images/2026/avatar-abc.webp`).
+- **Metadatos HTTP**: cabeceras estándar como `Content-Type` y `Cache-Control` almacenadas con el objeto.
+- **Zero egress**: no pagas por GB descargado por tus usuarios; solo por almacenamiento y operaciones.
+
+## Ejemplo de código
+
+Ejemplo de lectura por streaming desde un binding R2:
+
+```ts title="src/index.ts"
+export interface Env {
+	MEDIA: R2Bucket;
+}
+
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		const key = new URL(request.url).pathname.slice(1);
+		const object = await env.MEDIA.get(key);
+
+		if (!object) {
+			return new Response('Archivo no encontrado', { status: 404 });
+		}
+
+		const headers = new Headers();
+		object.writeHttpMetadata(headers);
+		headers.set('etag', object.httpEtag);
+
+		return new Response(object.body, { headers });
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+## Explicación del código
+
+1. `env.MEDIA.get(key)`: recupera el objeto del bucket sin exponer credenciales S3.
+2. `object.writeHttpMetadata(headers)`: copia `Content-Type` y `Cache-Control` originales del archivo.
+3. `object.body`: es un `ReadableStream` que se reenvía directamente sin cargar el archivo completo en la memoria del Worker.
+
+## Aplicación práctica
+
+R2 encaja en galerías de imágenes, adjuntos de soporte, exportación de informes PDF, podcasts, activos generados por usuarios y backups externos de D1.
+
+## Errores habituales
+
+- **Almacenar archivos binarios codificados en base64 dentro de D1 o KV**.
+- **Hacer `await object.arrayBuffer()` para archivos grandes**: puede agotar la memoria del isolate.
+
+## Buenas prácticas
+
+- Guarda solo la `key` y metadatos consultables en D1, y el contenido binario en R2.
+- Separa buckets de desarrollo, `staging` y producción.
+
+## Ejercicio propuesto
+
+Identifica qué tipos de archivos en tu proyecto web deberían vivir en `public/` (static assets de despliegue) y cuáles deberían subirse dinámicamente a Cloudflare R2.
+
+## Resumen
+
+Cloudflare R2 ofrece almacenamiento de objetos compatible con S3 y sin cargos de egress, accesible desde Workers por streaming mediante bindings nativos.
+
+## Documentación oficial
+
+- [Documentación oficial de Cloudflare R2](https://developers.cloudflare.com/r2/)

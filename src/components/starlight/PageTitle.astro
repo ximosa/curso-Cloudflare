@@ -1,0 +1,104 @@
+---
+import { withBase } from '../../lib/url';
+
+const PAGE_TITLE_ID = '_top';
+const { entry, id } = Astro.locals.starlightRoute;
+const data = entry.data as {
+	title: string;
+	description?: string;
+	module?: string;
+	moduleNumber?: number;
+	moduleCode?: string;
+	order?: number;
+	level?: string;
+	duration?: string;
+	kind?: 'leccion' | 'proyecto' | 'indice';
+};
+
+const isHome = id === '' || id === 'index';
+const hasMeta = Boolean(data.module || data.level || data.duration);
+const moduleCodeLabel = data.moduleCode
+	? data.moduleCode
+	: data.moduleNumber
+		? String(data.moduleNumber).padStart(2, '0')
+		: null;
+const moduleAnchorId = data.moduleCode
+	? data.moduleCode.toLowerCase()
+	: String(data.moduleNumber ?? 1);
+const moduleLabel = moduleCodeLabel
+	? `Módulo ${moduleCodeLabel} · ${data.module}`
+	: data.module;
+---
+
+<div class="lesson-header">
+	{!isHome && (
+		<nav aria-label="Ruta de navegación">
+			<ol class="course-breadcrumbs">
+				<li><a href={withBase('/')}>Inicio</a></li>
+				{data.module ? (
+					<>
+						<li>
+							<a href={withBase(`/temario/#modulo-${moduleAnchorId}`)}>
+								{moduleCodeLabel ? `Módulo ${moduleCodeLabel}` : data.module}
+							</a>
+						</li>
+						<li aria-current="page">{data.title}</li>
+					</>
+				) : (
+					<li aria-current="page">{data.title}</li>
+				)}
+			</ol>
+		</nav>
+	)}
+
+	<h1 id={PAGE_TITLE_ID}>{data.title}</h1>
+
+	{hasMeta && (
+		<div class="course-meta-row" aria-label="Información de la lección">
+			{data.kind === 'proyecto' && (
+				<>
+					<span>Proyecto práctico</span>
+					<span class="course-meta-sep" aria-hidden="true">·</span>
+				</>
+			)}
+			{moduleLabel && <span>{moduleLabel}</span>}
+			{data.level && (
+				<>
+					{moduleLabel && <span class="course-meta-sep" aria-hidden="true">·</span>}
+					<span>Nivel {data.level}</span>
+				</>
+			)}
+			{data.duration && (
+				<>
+					{(moduleLabel || data.level) && <span class="course-meta-sep" aria-hidden="true">·</span>}
+					<span>{data.duration}</span>
+				</>
+			)}
+			{data.order && (
+				<>
+					<span class="course-meta-sep" aria-hidden="true">·</span>
+					<span>
+						{data.kind === 'proyecto' ? `Proyecto ${data.order}` : `Lección ${data.order}`}
+					</span>
+				</>
+			)}
+		</div>
+	)}
+</div>
+
+<style>
+	@layer starlight.core {
+		.lesson-header {
+			margin-top: 0.5rem;
+		}
+		h1 {
+			margin-top: 0;
+			font-size: var(--sl-text-h1);
+			line-height: var(--sl-line-height-headings);
+			font-weight: 700;
+			letter-spacing: -0.025em;
+			color: var(--sl-color-white);
+			text-wrap: balance;
+		}
+	}
+</style>

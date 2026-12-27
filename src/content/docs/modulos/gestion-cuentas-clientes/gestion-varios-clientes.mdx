@@ -1,0 +1,110 @@
+---
+title: Gestión de varios clientes desde una cuenta profesional
+description: "Cómo organizar el trabajo diario de un desarrollador freelance o agencia con múltiples cuentas de clientes en Cloudflare sin mezclar recursos ni credenciales."
+module: Gestión de cuentas Cloudflare para clientes y profesionales
+moduleNumber: 11
+moduleCode: "07B"
+modulePosition: 7.5
+moduleSlug: gestion-cuentas-clientes
+order: 6
+level: Intermedio
+duration: 15 min
+kind: leccion
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Trabajar con múltiples cuentas de clientes desde una única cuenta profesional de Cloudflare.
+- Cambiar de cuenta con seguridad tanto en el panel web como desde la CLI (`wrangler`).
+- Identificar de forma inequívoca los dominios, Workers y bases de datos de cada cliente.
+- Prevenir el error más costoso en agencias: desplegar un cambio o token en la cuenta equivocada.
+
+## Explicación técnica
+
+Cuando un desarrollador freelance o una agencia colabora con cinco, diez o treinta empresas, el verdadero reto deja de ser técnico y pasa a ser **organizativo**. Cloudflare permite pertenecer simultáneamente a múltiples cuentas con un único inicio de sesión, y ofrece un selector de cuentas en la barra superior / lateral del panel.
+
+<ArchitectureDiagram
+	variant="multi-client-switcher"
+	caption="Una sola identidad profesional con 2FA accede de forma aislada a la cuenta de cada cliente, manteniendo permisos independientes por proyecto."
+/>
+
+## Operativa diaria en el panel de Cloudflare
+
+### 1. Acceder y cambiar entre cuentas
+
+1. Inicia sesión una única vez en [dash.cloudflare.com](https://dash.cloudflare.com/) con tu correo profesional (`dev@tu-agencia.example`) y tu 2FA.
+2. En el selector de cuentas del panel, localiza el nombre de la cuenta del cliente.
+3. Antes de pulsar en **DNS**, **Workers & Pages**, **D1** o **R2**, comprueba siempre el **nombre de la cuenta** y la **URL o dominio** visible en la cabecera.
+
+### 2. Trabajar con distintos dominios y Workers sin mezclar recursos
+
+Cuando gestionas varios proyectos en paralelo, aplica una convención clara tanto en el código como en la terminal:
+
+- **Fija el `account_id` en el `wrangler.jsonc` de cada proyecto** (el `account_id` es un identificador de cuenta, **no** un secreto, pero evita que Wrangler despliegue un Worker de un cliente dentro de la cuenta de otro):
+
+```jsonc title="wrangler.jsonc"
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "cliente-b-api-pedidos",
+	"account_id": "0123456789abcdef0123456789abcdef",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01"
+}
+```
+
+- **Usa prefijos coherentes en los nombres de recursos:** por ejemplo, `cliente-b-api-pedidos`, `cliente-b-db-prod`, `cliente-b-bucket-media`. Al revisar `wrangler.jsonc` o los logs, sabrás de un vistazo a qué proyecto pertenece cada recurso.
+- **Comprueba las cuentas disponibles desde CLI** antes de ejecutar una migración D1 remota o un despliegue:
+
+```bash
+# Confirmar usuario autenticado y listado de cuentas accesibles
+npx wrangler whoami
+
+# Comprobar exactamente qué Worker y entorno se desplegarán sin subir cambios
+npx wrangler deploy --dry-run
+```
+
+## Registro interno de proyectos y permisos
+
+Mantén un inventario sencillo en el gestor interno de tu agencia o estudio (nunca con contraseñas ni tokens en texto plano):
+
+| Cliente | Dominio principal | Nombre de cuenta Cloudflare | Rol / alcance asignado | Contacto *Super Administrator* | Próxima revisión |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| Cliente A | `cliente-a.com` | `Cliente A SL` | `Workers Platform Admin` | `admin@cliente-a.com` | Semestral |
+| Cliente B | `cliente-b.es` | `Cliente B Studio` | Worker `api-reservas` (`Editor`) | `it@cliente-b.es` | Fin de contrato |
+| Cliente C | `cliente-c.net` | `Cliente C Group` | `DNS` (solo `staging.cliente-c.net`) | `ops@cliente-c.net` | Mensual |
+
+## Organización de permisos según las tareas contratadas
+
+Evita pedir «el mismo paquete de permisos» a todos tus clientes:
+
+- **Proyecto de desarrollo web con Astro + Workers + D1:** solicita *Workers Platform Admin* mientras dure el desarrollo y ofrece bajarlo a *Read-Only* o revocarlo tras la entrega si no contratan mantenimiento.
+- **Mantenimiento de una sola API existente:** solicita acceso individual (**Editor**) únicamente sobre ese Worker.
+- **Soporte puntual de DNS o SSL:** solicita exclusivamente el rol **DNS** (o de zona) sobre el dominio afectado.
+
+## Errores habituales
+
+- **Desplegar un Worker en la cuenta equivocada por omitir `account_id` en `wrangler.jsonc`:** cuando `wrangler` detecta múltiples cuentas y no tiene `account_id` fijado, puede pedir selección manual o heredar una variable de entorno `CLOUDFLARE_ACCOUNT_ID` olvidada en la terminal.
+- **Usar variables de entorno globales `CLOUDFLARE_API_TOKEN` para todos los clientes:** mezclar tokens en el perfil del sistema (`.zshrc` / `.bashrc`) provoca errores de autorización o despliegues cruzados.
+- **Mantener abiertos permisos de clientes antiguos:** amplía innecesariamente tu superficie de riesgo y la del propio cliente.
+
+## Buenas prácticas
+
+- Ejecuta `unset CLOUDFLARE_API_TOKEN` o usa archivos `.env` locales ignorados por Git (`.gitignore`) cuando necesites probar automatizaciones por cliente.
+- En el navegador, utiliza perfiles separados o pestañas con precaución al comparar dos cuentas simultáneamente.
+- Si trabajas en un equipo o agencia, invita a cada desarrollador con su correo individual para poder retirar permisos por persona cuando alguien cambie de proyecto o deje la empresa.
+
+## Ejercicio propuesto
+
+Tienes asignados simultáneamente un proyecto de e-commerce (`tienda-alfa.example`) y una API de reservas (`reservas-beta.example`). Diseña la estructura de `wrangler.jsonc` (solo metadatos no sensibles), el prefijo de nombres para Worker/D1/R2 y una rutina de 3 comprobaciones antes de lanzar `npx wrangler deploy` en producción.
+
+## Resumen
+
+Una cuenta profesional con 2FA permite cambiar limpiamente entre cuentas de clientes. Combinar esa separación con `account_id` explícito en `wrangler.jsonc`, nombres de recursos con prefijo y un inventario actualizado de permisos elimina la mayoría de errores operativos en agencias y desarrolladores freelance.
+
+## Documentación oficial
+
+- [Manage account members](https://developers.cloudflare.com/fundamentals/manage-members/manage/)
+- [Roles and permissions](https://developers.cloudflare.com/fundamentals/manage-members/roles/)
+- [Wrangler configuration (`account_id`)](https://developers.cloudflare.com/workers/wrangler/configuration/)

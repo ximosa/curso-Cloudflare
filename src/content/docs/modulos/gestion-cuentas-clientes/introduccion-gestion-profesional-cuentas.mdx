@@ -1,0 +1,116 @@
+---
+title: Introducción a la gestión profesional de cuentas
+description: "Por qué cada cliente debe ser propietario de su cuenta Cloudflare, diferencias entre propietario y colaborador, y por qué nunca pedir contraseñas."
+module: Gestión de cuentas Cloudflare para clientes y profesionales
+moduleNumber: 11
+moduleCode: "07B"
+modulePosition: 7.5
+moduleSlug: gestion-cuentas-clientes
+order: 1
+level: Intermedio
+duration: 14 min
+kind: leccion
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Comprender por qué cada cliente debe mantener la propiedad de su propia cuenta de Cloudflare.
+- Diferenciar con claridad las responsabilidades de propietario, administrador y colaborador externo.
+- Entender cómo funciona el sistema de miembros y políticas de Cloudflare mediante invitaciones.
+- Establecer un flujo de trabajo profesional para gestionar varios clientes desde una única cuenta de desarrollador o agencia.
+
+## Explicación técnica
+
+Cuando un desarrollador web, consultor o agencia crea y mantiene APIs, dominios, bases de datos D1 o buckets R2 para terceros, el primer error operativo grave es centralizar todo en la cuenta personal del profesional o pedir la contraseña del cliente.
+
+El modelo correcto en Cloudflare separa **propiedad** de **acceso técnico**:
+
+- El **cliente** es titular de la cuenta, aporta el correo corporativo principal, gestiona el método de pago y conserva el control definitivo sobre sus dominios, DNS y aplicaciones.
+- El **profesional o agencia** recibe una invitación nominal vinculada a su propia cuenta Cloudflare con una política de permisos limitada al trabajo contratado.
+
+<ArchitectureDiagram
+	variant="account-ownership"
+	caption="Modelo profesional de propiedad separada: el cliente conserva la cuenta y concede acceso temporal y revocable mediante políticas."
+/>
+
+## Conceptos fundamentales
+
+### Por qué cada cliente debe tener su propia cuenta
+
+| Criterio | Cuenta propia del cliente | Todo en la cuenta de la agencia |
+| :-- | :-- | :-- |
+| **Propiedad legal y técnica** | Del cliente desde el primer día | Riesgo de retención o bloqueo accidental |
+| **Facturación y límites** | Facturas y cuotas separadas por proyecto | Mezcla de consumo, difícil de imputar |
+| **Aislamiento de seguridad** | Un incidente en un cliente no afecta a los demás | Un token o fallo expone múltiples proyectos |
+| **Entrega o cierre de relación** | Basta revocar el acceso del miembro | Migración compleja de dominios, D1, KV y R2 |
+| **Auditoría** | Trazabilidad por usuario en los registros | Todos operan bajo una misma identidad |
+
+### Diferencias entre propietario, administrador y colaborador
+
+Cloudflare no usa una etiqueta llamada literalmente «propietario» en su selector de roles, sino que articula el acceso con **roles y políticas**:
+
+- **Propietario de la cuenta (rol *Super Administrator* del cliente):** es quien creó la cuenta o el responsable designado por la empresa. Puede gestionar la facturación, las suscripciones, los miembros y revocar el acceso de cualquier otro usuario, incluidos otros *Super Administrator*.
+- **Administrador técnico (p. ej. *Administrator* o *Workers Platform Admin*):** puede configurar servicios o la plataforma de desarrollo según el alcance otorgado, pero no administra membresías ni el perfil de facturación (en el caso de *Administrator* estándar).
+- **Colaborador acotado (roles de producto, lectura o por recurso):** solo accede al dominio, DNS o Worker concreto que requiere su tarea, como editar un único Worker sin tocar el resto de la cuenta.
+
+### Cómo funciona el sistema de miembros de Cloudflare
+
+Toda membresía se apoya en tres elementos combinados dentro de una **política de permisos**:
+
+1. **Actor:** el usuario invitado identificado por su correo electrónico verificado en Cloudflare.
+2. **Alcance (*Scope*):** dónde se aplica el permiso (toda la cuenta, dominios concretos, grupos de dominios o recursos específicos como un Worker individual).
+3. **Rol (*Role*):** qué acciones puede realizar dentro de ese alcance (lectura, edición o administración).
+
+Un mismo profesional puede acumular varias políticas en una cuenta para cubrir exactamente las tareas acordadas.
+
+### Por qué nunca debes solicitar la contraseña del cliente
+
+Pedir el usuario y la contraseña de una cuenta ajena rompe cualquier estándar profesional de seguridad:
+
+- **Bloquea la autenticación de dos factores (2FA)** o fuerza a compartir códigos temporales por mensajería.
+- **Elimina la trazabilidad:** cualquier cambio en DNS o Workers aparece atribuido al titular de la cuenta.
+- **Expone datos sensibles y de facturación** innecesarios para programar o desplegar un Worker.
+- **Genera riesgo legal y reputacional:** si el cliente sufre un incidente de seguridad posterior, no queda constancia clara de quién accedió ni cuándo.
+
+## Ventajas de trabajar mediante invitaciones y permisos
+
+- Cada persona inicia sesión con sus propias credenciales y su propio 2FA.
+- El acceso se puede ajustar o retirar en segundos desde **Manage Account → Members** sin cambiar contraseñas.
+- Es posible otorgar permisos distintos a un diseñador DNS, un desarrollador backend y un auditor de solo lectura.
+- Permite a un freelance o agencia cambiar limpiamente entre múltiples cuentas de clientes desde el selector superior del panel.
+
+## Organización de múltiples clientes desde una cuenta profesional
+
+Para trabajar de forma ordenada con varios clientes conviene:
+
+1. Crear una **única cuenta profesional de Cloudflare** con tu correo de trabajo o agencia (`desarrollo@tu-agencia.com`) y 2FA obligatorio.
+2. Solicitar siempre a cada cliente que te invite a **su** cuenta desde esa misma dirección profesional.
+3. Registrar en tu documentación interna qué cuentas tienes activas, qué persona es el *Super Administrator* del cliente, qué rol tienes asignado y cuándo debe revisarse o revocarse el acceso.
+
+## Errores habituales
+
+- **Usar el correo personal del desarrollador para dar de alta la cuenta del cliente:** dificulta enormemente la entrega final y la gestión fiscal.
+- **Aceptar ser *Super Administrator* «por comodidad» cuando solo se va a mantener un Worker:** aumenta de forma innecesaria tu responsabilidad y el impacto de un posible error.
+- **No distinguir entre acceso al panel y acceso al dominio en el registrador externo:** si el cliente conserva el dominio en otro registrador, cambiar los *nameservers* seguirá requiriendo su autorización o acceso específico a ese proveedor.
+
+## Buenas prácticas
+
+- Incluye en tus presupuestos o contratos una cláusula breve indicando que la cuenta de Cloudflare pertenece al cliente y que el acceso técnico se gestionará mediante invitación oficial.
+- Verifica siempre tu correo electrónico en Cloudflare antes de aceptar invitaciones o gestionar miembros.
+- Revisa periódicamente en qué cuentas de terceros sigues teniendo acceso activo y abandona aquellas cuyo mantenimiento haya concluido.
+
+## Ejercicio propuesto
+
+Redacta una plantilla de correo breve (5–8 líneas) dirigida a un nuevo cliente que necesita contratar el desarrollo de una API con Cloudflare Workers. Explica en lenguaje sencillo por qué creará su propia cuenta, por qué no debe enviarte su contraseña y qué correo tuyo debe invitar cuando tenga el dominio listo.
+
+## Resumen
+
+La gestión profesional en Cloudflare separa la **propiedad del cliente** del **acceso técnico del profesional**. Trabajar con una cuenta por cliente, invitaciones oficiales y políticas de permisos acotadas protege al cliente, reduce el riesgo de incidentes y facilita enormemente el mantenimiento y la entrega de proyectos.
+
+## Documentación oficial
+
+- [Cloudflare Fundamentals · Manage members](https://developers.cloudflare.com/fundamentals/manage-members/)
+- [Manage account members](https://developers.cloudflare.com/fundamentals/manage-members/manage/)
+- [Roles and permissions](https://developers.cloudflare.com/fundamentals/manage-members/roles/)

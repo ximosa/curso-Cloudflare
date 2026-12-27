@@ -1,0 +1,112 @@
+---
+title: Sistema de roles y permisos
+description: "Comparativa de roles oficiales en Cloudflare (Super Administrator, Administrator, Workers Platform Admin, DNS y permisos por recurso) bajo mínimo privilegio."
+module: Gestión de cuentas Cloudflare para clientes y profesionales
+moduleNumber: 11
+moduleCode: "07B"
+modulePosition: 7.5
+moduleSlug: gestion-cuentas-clientes
+order: 4
+level: Intermedio
+duration: 18 min
+kind: leccion
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Distinguir con precisión los principales roles oficiales de cuenta y producto en Cloudflare.
+- Elegir el rol más restrictivo posible según el tipo de trabajo contratado (DNS, Workers, D1, KV, R2 o auditoría).
+- Comprender cómo combinar políticas de lectura, edición y alcance por dominio o recurso concreto.
+- Evitar la asignación rutinaria de roles globales como *Super Administrator* o *Administrator*.
+
+## Explicación técnica
+
+El control de acceso en Cloudflare está basado en **RBAC** (*Role-Based Access Control*) mediante **políticas de permisos**. Una política responde siempre a tres preguntas: **quién** (actor), **dónde** (alcance o *scope*) y **qué puede hacer** (rol).
+
+<ArchitectureDiagram
+	variant="rbac-policy-model"
+	caption="Modelo de políticas en Cloudflare: combinar un alcance acotado con el rol mínimo reduce el impacto de errores y credenciales comprometidas."
+/>
+
+## Roles administrativos y globales
+
+| Rol oficial | Qué permite | Qué NO permite / Precaución |
+| :-- | :-- | :-- |
+| **Super Administrator** | Control total de la cuenta: configuración global, compras, perfil de facturación, gestión de miembros (incluido revocar a otros *Super Administrator*) y creación de API tokens de cuenta. | **Máximo privilegio.** Reservado al propietario y a un responsable de respaldo de confianza; no debe asignarse para tareas rutinarias ni a externos salvo necesidad excepcional documentada. |
+| **Administrator** | Acceso completo para configurar servicios, dominios y suscripciones de la cuenta. | **No** puede gestionar miembros (añadir/eliminar usuarios) ni modificar el perfil de facturación. Aun así, sigue siendo demasiado amplio para una tarea puntual de desarrollo. |
+| **Administrator Read Only** | Visibilidad de lectura sobre la configuración y ajustes de la cuenta. | **No** puede modificar recursos ni desplegar cambios. Útil para auditorías técnicas o revisiones de arquitectura. |
+| **Billing / Billing Read** | Gestionar perfil de pago, métodos y facturas (*Billing*) o solo consultarlas (*Billing Read*). | **No** debe solicitarse nunca por parte de un desarrollador que no gestione pagos del cliente. |
+
+## Roles de plataforma de desarrollo y lectura/edición
+
+| Rol oficial | Alcance y capacidades principales | Cuándo utilizarlo |
+| :-- | :-- | :-- |
+| **Workers Platform Admin** | Control completo (lectura y escritura) sobre los productos de la plataforma de desarrollo: Workers, Pages, Durable Objects, KV, R2, además de zonas, analítica de zona y Page Rules según el modelo clásico de plataforma. | Desarrollador o agencia responsable de construir y mantener una aplicación completa con Workers, almacenamiento y rutas asociadas. |
+| **Workers Platform (Read-only)** | Acceso de solo lectura a los recursos de la plataforma de desarrollo (Workers, Pages, Durable Objects, KV, R2, zonas y analítica). | Revisiones técnicas, soporte de primer nivel, consultoría o supervisión sin riesgo de despliegue accidental. |
+| **Domain Administrator** | Acceso completo a las zonas/dominios y a recursos de Firewall, Access y Workers asociados a la cuenta. | **No** controla el registro/transferencia del dominio en el registrador. Úsalo solo si realmente se requiere gestionar todos los dominios y seguridad perimetral. |
+| **DNS** | Administración específica de registros y ajustes DNS sin permisos globales sobre el resto de la cuenta. | Configurar subdominios, registros `A`/`CNAME`/`TXT` o validación de servicios externos. |
+
+:::tip[Principio de mínimo privilegio]
+No pidas ni asignes permisos administrativos globales cuando exista un rol específico o una política limitada a un dominio o recurso concreto. Cuanto menor sea el alcance del miembro, menor será el impacto de un error humano o de una sesión comprometida.
+:::
+
+## Qué permisos necesita un desarrollador según el servicio
+
+Cloudflare permite combinar roles específicos de producto y alcances granulares. Antes de elegir el rol, identifica exactamente qué servicios va a tocar el proyecto:
+
+| Tarea del desarrollador | Opción recomendada | Alternativa más restrictiva |
+| :-- | :-- | :-- |
+| **Ajustar registros DNS en un dominio concreto** | Rol **DNS** con alcance al dominio específico | Solo lectura si únicamente debe auditar la configuración |
+| **Desarrollar y desplegar Workers, KV, D1 y R2** | **Workers Platform Admin** cuando requiere múltiples productos de la plataforma | Permisos granulares por producto o acceso individual al Worker si solo toca un servicio |
+| **Mantener un único Worker ya creado** | Rol **Editor** o **Admin** limitado al recurso (*Individual Worker*) | **Content Read-Only** o **Metadata Read-Only** para depuración y revisión |
+| **Auditar métricas y logs sin ver el código fuente** | **Metadata Read-Only** sobre el Worker concreto | Ninguna escritura habilitada |
+| **Revisar código y configuración sin desplegar** | **Workers Platform (Read-only)** o **Content Read-Only** por Worker | Ninguna escritura habilitada |
+
+### Permisos específicos para D1, KV y R2
+
+Cuando el proyecto utiliza bases de datos **D1**, almacenes clave-valor **KV** o buckets **R2**:
+
+- Si el desarrollador **crea y mantiene el stack completo** (esquema D1, migraciones, namespaces KV, buckets R2 y el Worker que los conecta), el rol **Workers Platform Admin** cubre el flujo sin requerir *Super Administrator* ni *Billing*.
+- Si Cloudflare ofrece en el panel roles granulares de producto para tu cuenta (como permisos dedicados de lectura/edición en D1, KV o R2), **prioriza el permiso específico** del producto necesario antes de conceder acceso global.
+- Recuerda que los **tokens API** para CI/CD deben crearse igualmente con permisos mínimos (por ejemplo, *Workers Scripts: Edit*, *D1: Edit* o *R2 Storage: Edit* acotados a esa cuenta), nunca usando la *Global API Key*.
+
+## Permisos limitados a recursos concretos
+
+En lugar de otorgar visibilidad sobre todos los dominios o proyectos del cliente, utiliza el selector de **Scope** para restringir cada política:
+
+1. **Alcance de cuenta (*Account*):** solo para roles que realmente afectan a toda la cuenta.
+2. **Alcance de dominio o grupo de dominios:** ideal cuando el cliente tiene `produccion.example` y `staging.example` y el colaborador externo solo debe tocar el entorno de pruebas.
+3. **Alcance por recurso concreto:** disponible en productos como Workers individuales, permitiendo aislar un microservicio concreto del resto de aplicaciones del cliente.
+
+## Errores habituales
+
+- **Asignar *Administrator* porque «Workers Platform Admin suena muy limitado»:** *Administrator* abre la puerta a configuraciones de red, seguridad y suscripciones que el proyecto no necesita.
+- **Otorgar *Super Administrator* a proveedores externos:** les permite eliminar a otros administradores, tocar la facturación o crear tokens persistentes con privilegios totales.
+- **Confundir *Workers Platform (Read-only)* con acceso a logs sin código:** si el objetivo es ocultar el código fuente del Worker, usa el rol granular **Metadata Read-Only** sobre el recurso concreto.
+
+## Buenas prácticas
+
+- Documenta en cada proyecto una matriz sencilla con: *servicio*, *rol asignado*, *alcance* y *justificación*.
+- Revisa periódicamente los roles de la documentación oficial, ya que Cloudflare amplía progresivamente los alcances granulares por producto y recurso.
+- Cuando una tarea temporal requiera elevar un permiso (por ejemplo, pasar de solo lectura a *Editor* para un despliegue), revierte el cambio al finalizar.
+
+## Ejercicio propuesto
+
+Tienes un cliente con tres necesidades distintas en su cuenta:
+1. Un técnico de sistemas que solo debe añadir registros `TXT` y `CNAME` para su proveedor de correo en `cliente.example`.
+2. Un auditor externo que debe revisar los tiempos de respuesta y logs de `api-pagos` sin ver el código fuente.
+3. Un desarrollador backend que debe crear y desplegar una nueva API con Workers, D1 y R2.
+
+Asigna a cada uno el **alcance** y el **rol mínimo oficial** adecuado, y justifica en una frase por qué descartas *Super Administrator* en los tres casos.
+
+## Resumen
+
+Combinar **roles específicos** (*DNS*, *Workers Platform Admin*, *Workers Platform (Read-only)* o roles granulares) con **alcances acotados** (dominio o recurso concreto) permite trabajar con seguridad profesional en cuentas de clientes sin recurrir a permisos globales innecesarios.
+
+## Documentación oficial
+
+- [Roles and permissions](https://developers.cloudflare.com/fundamentals/manage-members/roles/)
+- [Cloudflare Fundamentals · Manage members](https://developers.cloudflare.com/fundamentals/manage-members/)
+- [Account roles y alcances granulares](https://developers.cloudflare.com/fundamentals/manage-members/manage/)

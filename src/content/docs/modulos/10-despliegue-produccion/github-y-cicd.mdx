@@ -1,0 +1,103 @@
+---
+title: Configurar GitHub y CI/CD
+description: Automatiza comprobación de tipos, tests, migraciones D1 y despliegue a Cloudflare Workers con GitHub Actions y wrangler-action.
+module: Despliegue y producción
+moduleNumber: 10
+moduleSlug: 10-despliegue-produccion
+order: 6
+level: Avanzado
+duration: 14 min
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Crear un workflow de GitHub Actions que valide Pull Requests y despliegue automáticamente al hacer merge a `main`.
+- Configurar `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` de forma segura en GitHub Secrets.
+
+## Explicación técnica
+
+Automatizar el despliegue con **GitHub Actions** (o la integración Git nativa de Workers Builds) elimina errores humanos, asegura que nadie suba código sin pasar `typecheck` y tests, y deja trazabilidad completa de cada versión publicada.
+
+<ArchitectureDiagram
+	variant="ci-cd"
+	caption="Flujo CI/CD automatizado desde un push en GitHub hasta el despliegue y observabilidad en Cloudflare."
+/>
+
+## Ejemplo de código
+
+```yaml title=".github/workflows/deploy.yml"
+name: Verificar y desplegar Worker
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  check-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar tipos y validar TypeScript
+        run: |
+          npx wrangler types
+          npx tsc --noEmit
+
+      - name: Verificar empaquetado (PR)
+        if: github.event_name == 'pull_request'
+        run: npx wrangler deploy --dry-run
+
+      - name: Desplegar a producción (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --env production
+```
+
+## Explicación del código
+
+1. En **Pull Requests** solo ejecuta `wrangler types`, `tsc --noEmit` y `wrangler deploy --dry-run` (nunca modifica producción).
+2. En **push a `main`** despliega utilizando el token con permisos mínimos almacenado en GitHub Secrets.
+3. `npm ci` asegura que se instalan exactamente las versiones fijadas en `package-lock.json`.
+
+## Aplicación práctica
+
+También puedes añadir un paso previo de migración (`command: d1 migrations apply saas-db-production --env production --remote`) cuando necesites automatizar esquemas en producción.
+
+## Errores habituales
+
+- **Ejecutar el despliegue en `pull_request` desde forks externos**: expondría o fallaría por secretos.
+- **No fijar la versión de Node.js en CI**.
+
+## Buenas prácticas
+
+- Protege la rama `main` en GitHub exigiendo que el check `check-and-deploy` pase en verde antes de permitir el merge.
+
+## Ejercicio propuesto
+
+Añade un paso `npm test` antes de `wrangler deploy` en el workflow anterior para bloquear cualquier despliegue si falla una prueba automatizada.
+
+## Resumen
+
+GitHub Actions + `wrangler-action` convierte cada commit en `main` en un despliegue auditado, verificado por TypeScript y reproducible sin intervención manual.
+
+## Documentación oficial
+
+- [CI/CD y GitHub Actions con Wrangler](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+- [Integración nativa Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)

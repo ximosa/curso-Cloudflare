@@ -1,40 +1,75 @@
 ---
-title: Welcome to Starlight
-description: Get started building your docs site with Starlight.
-template: splash # Remove or comment out this line to display the site sidebar on this page.
+title: Cloudflare Workers para desarrolladores web
+description: Aprende a crear APIs, backends, aplicaciones web y servicios serverless con Cloudflare Workers, JavaScript, TypeScript y Astro.
+template: splash
+kind: indice
 hero:
-  tagline: Congrats on setting up a new Starlight project!
-  image:
-    file: ../../assets/houston.webp
+  title: Cloudflare Workers para desarrolladores web
+  tagline: Aprende a crear APIs, backends, aplicaciones web y servicios serverless utilizando Cloudflare Workers, JavaScript, TypeScript y las herramientas del ecosistema Cloudflare.
   actions:
-    - text: Example Guide
-      link: /guides/example/
+    - text: Empezar el Módulo 01
+      link: /curso-Cloudflare/modulos/01-introduccion/que-es-cloudflare-workers/
       icon: right-arrow
-    - text: Read the Starlight docs
-      link: https://starlight.astro.build
-      icon: external
+    - text: Ver temario completo
+      link: /curso-Cloudflare/temario/
       variant: minimal
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import ArchitectureDiagram from '../../components/ArchitectureDiagram.astro';
 
-## Next steps
+<ArchitectureDiagram
+	variant="request-lifecycle"
+	caption="Arquitectura de una aplicación moderna basada en Cloudflare Workers, almacenamiento en el edge y APIs externas."
+/>
 
-<CardGrid stagger>
-	<Card title="Update content" icon="pencil">
-		Edit `src/content/docs/index.mdx` to see this page change.
+## Qué aprenderás en esta formación
+
+El curso está organizado en 11 módulos progresivos y 7 proyectos completos. Cada lección incluye objetivos, explicación técnica sin rodeos, código ejecutable con TypeScript y Wrangler (`wrangler.jsonc`), errores habituales, buenas prácticas, ejercicio propuesto y enlaces a documentación oficial.
+
+<CardGrid>
+	<Card title="01 · Fundamentos y entorno">
+		Comprende el modelo serverless con V8 Isolates, configura Node.js y Wrangler, ejecuta en local con `workerd` y despliega tu primer Worker.
 	</Card>
-	<Card title="Change page layout" icon="document">
-		Delete `template: splash` in `src/content/docs/index.mdx` to display a
-		sidebar on this page.
+	<Card title="02 · Runtime, TypeScript y APIs">
+		Domina la Fetch API, `Request`, `Response`, tipado automático de bindings con `wrangler types`, enrutamiento REST, validación y CORS.
 	</Card>
-	<Card title="Add new content" icon="add-document">
-		Add Markdown or MDX files to `src/content/docs` to create new pages.
+	<Card title="03 · Datos y archivos">
+		Modela persistencia real eligiendo correctamente entre Workers KV, D1 (SQLite serverless), Durable Objects y almacenamiento de objetos con R2.
 	</Card>
-	<Card title="Configure your site" icon="setting">
-		Edit your `sidebar` and other config in `astro.config.mjs`.
-	</Card>
-	<Card title="Read the docs" icon="open-book">
-		Learn more in [the Starlight Docs](https://starlight.astro.build/).
+	<Card title="04 · Seguridad, Astro y producción">
+		Protege endpoints, gestiona secretos, integra Astro con `@astrojs/cloudflare`, construye 6 aplicaciones reales y automatiza CI/CD con GitHub.
 	</Card>
 </CardGrid>
+
+## Ruta completa de módulos
+
+| Módulo | Enfoque técnico | Unidades | Nivel |
+| :-- | :-- | :--: | :-- |
+| [01. Introducción a Cloudflare Workers](/curso-Cloudflare/temario/#modulo-1) | Qué es Workers, edge computing, comparativa y arquitectura | 7 | Inicial |
+| [02. Configuración del entorno](/curso-Cloudflare/temario/#modulo-2) | Cuenta Cloudflare, Node.js, Wrangler, `wrangler.jsonc` y logs | 10 | Inicial |
+| [03. JavaScript y TypeScript](/curso-Cloudflare/temario/#modulo-3) | Runtime `workerd`, Fetch API, errores, async y modularidad | 12 | Inicial – Intermedio |
+| [04. Creación de APIs REST](/curso-Cloudflare/temario/#modulo-4) | Rutas, CRUD, validación, JSON, middleware, CORS y tokens | 14 | Intermedio |
+| [05. Persistencia y bases de datos](/curso-Cloudflare/temario/#modulo-5) | Workers KV, D1 SQL, migraciones y Durable Objects | 14 | Intermedio |
+| [06. Almacenamiento con R2](/curso-Cloudflare/temario/#modulo-6) | Buckets, subida/descarga, metadatos, imágenes y seguridad | 11 | Intermedio |
+| [07. Seguridad y autenticación](/curso-Cloudflare/temario/#modulo-7) | Secretos, auth, rate limiting, CORS, SQL seguro y producción | 12 | Intermedio – Avanzado |
+| [07B. Gestión de cuentas para clientes](/curso-Cloudflare/temario/#modulo-07b) | Invitaciones, roles, acceso por Worker, varios clientes y cierre | 9 | Inicial – Avanzado |
+| [08. Integración con Astro](/curso-Cloudflare/temario/#modulo-8) | `@astrojs/cloudflare`, SSR, formularios, D1, R2 y caché | 12 | Intermedio – Avanzado |
+| [09. Aplicaciones reales](/curso-Cloudflare/temario/#modulo-9) | 6 proyectos completos con código, pruebas y despliegue | 6 | Avanzado |
+| [10. Despliegue y producción](/curso-Cloudflare/temario/#modulo-10) | Entornos, dominios, CI/CD, observabilidad, versiones y costes | 12 | Avanzado |
+
+## Cómo aprovechar el curso
+
+1. Sigue el orden de los módulos si partes de cero con Cloudflare Workers, o usa el buscador (`Ctrl K`) para ir directo a una API concreta.
+2. Ejecuta cada ejemplo localmente con `npx wrangler dev` antes de pasar al ejercicio propuesto. La plataforma educativa se sirve como sitio estático en GitHub Pages, mientras que tus Workers se ejecutan y despliegan en Cloudflare.
+3. Revisa la sección de errores frecuentes al final de cada lección para evitar problemas habituales en producción.
+4. Contrasta los parámetros vigentes en la documentación oficial enlazada en cada unidad.
+
+<aside class="course-credit-box" aria-label="Sobre la autoría del curso">
+	<div>Este curso de Cloudflare Workers ha sido desarrollado por <a href="https://webgae.com/" target="_blank" rel="noopener noreferrer">WebGae</a>, un proyecto dedicado al desarrollo web moderno, las nuevas tecnologías y la creación de soluciones digitales profesionales.</div>
+	<div class="course-credit-links">
+		<a href="/curso-Cloudflare/sobre-el-curso/">Información del curso</a>
+		<span aria-hidden="true">·</span>
+		<a href="https://webgae.com/" target="_blank" rel="noopener noreferrer">Visitar webgae.com</a>
+	</div>
+</aside>

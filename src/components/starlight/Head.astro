@@ -1,0 +1,137 @@
+---
+import { getNormalizedBase, getSiteBase } from '../../lib/url';
+
+const { head, entry, id } = Astro.locals.starlightRoute;
+const data = entry.data as {
+	title: string;
+	description?: string;
+	module?: string;
+	moduleNumber?: number;
+	moduleCode?: string;
+	moduleSlug?: string;
+	order?: number;
+	level?: string;
+	duration?: string;
+	kind?: 'leccion' | 'proyecto' | 'indice';
+};
+
+const siteOrigin = (Astro.site?.toString() || 'https://ximosa.github.io').replace(/\/$/, '');
+const siteBase = getSiteBase(Astro.site);
+const basePrefix = getNormalizedBase();
+const rawPath = Astro.url.pathname || '/';
+const prefixedPath =
+	basePrefix && rawPath !== basePrefix && !rawPath.startsWith(`${basePrefix}/`)
+		? `${basePrefix}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`
+		: rawPath;
+const pathname = prefixedPath.endsWith('/') ? prefixedPath : `${prefixedPath}/`;
+const canonicalUrl = `${siteOrigin}${pathname}`;
+const isHome = id === '' || id === 'index';
+const is404 = id === '404';
+
+const hasTag = (tag: string, key: string, value: string) =>
+	head.some((item) => item.tag === tag && item.attrs && item.attrs[key] === value);
+
+const webgaeOrg = {
+	'@type': 'Organization',
+	name: 'WebGae',
+	url: 'https://webgae.com/',
+};
+
+const structuredData = isHome
+	? {
+			'@context': 'https://schema.org',
+			'@type': 'Course',
+			name: 'Cloudflare Workers para desarrolladores web',
+			description:
+				data.description ||
+				'Curso técnico en español desarrollado por WebGae para crear APIs, backends, aplicaciones web con Astro y servicios serverless con Cloudflare Workers.',
+			url: canonicalUrl,
+			inLanguage: 'es',
+			educationalLevel: 'Principiante a Avanzado',
+			isAccessibleForFree: true,
+			provider: webgaeOrg,
+			publisher: webgaeOrg,
+			hasCourseInstance: {
+				'@type': 'CourseInstance',
+				courseMode: 'online',
+				inLanguage: 'es',
+			},
+		}
+	: {
+			'@context': 'https://schema.org',
+			'@type': 'TechArticle',
+			headline: data.title,
+			description: data.description || data.title,
+			url: canonicalUrl,
+			inLanguage: 'es',
+			author: webgaeOrg,
+			publisher: webgaeOrg,
+			isPartOf: {
+				'@type': 'Course',
+				name: 'Cloudflare Workers para desarrolladores web',
+				url: `${siteBase}/`,
+			},
+			...(data.level ? { proficiencyLevel: data.level } : {}),
+			...(data.module ? { articleSection: data.module } : {}),
+		};
+
+const breadcrumbItems = [
+	{
+		'@type': 'ListItem',
+		position: 1,
+		name: 'Inicio',
+		item: `${siteBase}/`,
+	},
+];
+
+if (!isHome && data.module) {
+	const moduleAnchorId = data.moduleCode
+		? data.moduleCode.toLowerCase()
+		: String(data.moduleNumber ?? 1);
+	breadcrumbItems.push({
+		'@type': 'ListItem',
+		position: 2,
+		name: data.module,
+		item: `${siteBase}/temario/#modulo-${moduleAnchorId}`,
+	});
+	breadcrumbItems.push({
+		'@type': 'ListItem',
+		position: 3,
+		name: data.title,
+		item: canonicalUrl,
+	});
+} else if (!isHome) {
+	breadcrumbItems.push({
+		'@type': 'ListItem',
+		position: 2,
+		name: data.title,
+		item: canonicalUrl,
+	});
+}
+
+const breadcrumbData = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: breadcrumbItems,
+};
+---
+
+{head.map(({ tag: Tag, attrs, content }) => <Tag {...attrs} set:html={content} />)}
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+	rel="stylesheet"
+	href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+/>
+
+{!is404 && !hasTag('link', 'rel', 'canonical') && <link rel="canonical" href={canonicalUrl} />}
+{!is404 && !hasTag('meta', 'property', 'og:url') && <meta property="og:url" content={canonicalUrl} />}
+{!hasTag('meta', 'name', 'twitter:title') && <meta name="twitter:title" content={data.title} />}
+{!hasTag('meta', 'name', 'twitter:description') && data.description && (
+	<meta name="twitter:description" content={data.description} />
+)}
+<meta name="robots" content={is404 ? 'noindex, follow' : 'index, follow'} />
+
+{!is404 && <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />}
+{!isHome && !is404 && <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />}

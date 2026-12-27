@@ -1,0 +1,300 @@
+/* Sistema de diseño sobrio y profesional para formación técnica */
+
+:root {
+	--sl-font: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--sl-font-system: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--sl-font-display: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+	--sl-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+	/* Escala dark por defecto */
+	--sl-color-accent-low: #2b180b;
+	--sl-color-accent: #f6821f;
+	--sl-color-accent-high: #fed7aa;
+	--sl-color-white: #f8fafc;
+	--sl-color-gray-1: #e2e8f0;
+	--sl-color-gray-2: #cbd5e1;
+	--sl-color-gray-3: #94a3b8;
+	--sl-color-gray-4: #475569;
+	--sl-color-gray-5: #1f2937;
+	--sl-color-gray-6: #111827;
+	--sl-color-black: #0b0f17;
+
+	--sl-content-width: 50rem;
+	--sl-sidebar-width: 19rem;
+	--course-border: #1f2937;
+	--course-surface: #111827;
+	--course-muted: #94a3b8;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #fff4ed;
+	--sl-color-accent: #c2410c;
+	--sl-color-accent-high: #9a3412;
+	--sl-color-white: #0f172a;
+	--sl-color-gray-1: #1e293b;
+	--sl-color-gray-2: #334155;
+	--sl-color-gray-3: #475569;
+	--sl-color-gray-4: #94a3b8;
+	--sl-color-gray-5: #e2e8f0;
+	--sl-color-gray-6: #f8fafc;
+	--sl-color-gray-7: #ffffff;
+	--sl-color-black: #ffffff;
+
+	--course-border: #e2e8f0;
+	--course-surface: #f8fafc;
+	--course-muted: #475569;
+}
+
+body {
+	font-family: var(--sl-font);
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+.site-title {
+	font-family: var(--sl-font-display);
+	text-wrap: balance;
+}
+
+.site-title {
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	white-space: nowrap;
+}
+
+/* Contenido técnico y legibilidad */
+.sl-markdown-content {
+	font-size: 0.985rem;
+	line-height: 1.72;
+}
+
+.sl-markdown-content h2 {
+	margin-top: 2.5rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--course-border);
+	font-size: 1.4rem;
+	letter-spacing: -0.015em;
+}
+
+.sl-markdown-content h2:first-child {
+	margin-top: 0;
+	padding-top: 0;
+	border-top: 0;
+}
+
+.sl-markdown-content h3 {
+	font-size: 1.12rem;
+	margin-top: 1.75rem;
+	letter-spacing: -0.01em;
+}
+
+.sl-markdown-content p,
+.sl-markdown-content li {
+	max-width: 72ch;
+}
+
+.sl-markdown-content table {
+	width: 100%;
+	font-size: 0.9rem;
+	font-variant-numeric: tabular-nums;
+	border-collapse: collapse;
+}
+
+.sl-markdown-content th {
+	font-weight: 600;
+	text-align: left;
+	background: var(--course-surface);
+	border-bottom: 1px solid var(--course-border);
+	padding: 0.65rem 0.85rem;
+}
+
+.sl-markdown-content td {
+	border-bottom: 1px solid var(--course-border);
+	padding: 0.65rem 0.85rem;
+	vertical-align: top;
+}
+
+/* Callouts limpios con borde fino completo */
+.starlight-aside {
+	border: 1px solid var(--course-border);
+	border-inline-start-width: 1px;
+	border-radius: 0.5rem;
+	background: var(--course-surface);
+}
+
+/* Sidebar refinada */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+	font-weight: 600;
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-accent-high);
+}
+
+.sidebar-content summary .large {
+	font-size: 0.88rem;
+	font-weight: 600;
+}
+
+/* Hero de portada más técnico y contenido */
+.hero {
+	padding-block: clamp(2rem, 5vw, 4rem);
+	gap: 2rem;
+}
+
+.hero h1 {
+	font-size: clamp(2.15rem, 4.2vw, 3.25rem);
+	line-height: 1.12;
+	letter-spacing: -0.03em;
+	font-weight: 700;
+}
+
+.hero .tagline {
+	font-size: clamp(1rem, 1.4vw, 1.15rem);
+	line-height: 1.6;
+	color: var(--course-muted);
+	max-width: 58ch;
+}
+
+/* Tablas e índices del curso */
+.course-meta-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.84rem;
+	color: var(--course-muted);
+	margin-top: 0.65rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.course-meta-sep {
+	opacity: 0.45;
+}
+
+.course-breadcrumbs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.82rem;
+	color: var(--course-muted);
+	margin: 0 0 0.75rem 0;
+	padding: 0;
+	list-style: none;
+}
+
+.course-breadcrumbs li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.course-breadcrumbs a {
+	color: var(--course-muted);
+	text-decoration: none;
+	transition: color 150ms ease;
+}
+
+.course-breadcrumbs a:hover {
+	color: var(--sl-color-accent);
+	text-decoration: underline;
+}
+
+.course-breadcrumbs li:not(:last-child)::after {
+	content: '/';
+	opacity: 0.45;
+}
+
+/* Tarjetas sobrias sin ruido visual */
+.card {
+	border: 1px solid var(--course-border);
+	border-radius: 0.5rem;
+	background: var(--course-surface);
+	padding: 1.25rem 1.35rem;
+}
+
+/* Diagramas SVG */
+.arch-diagram {
+	margin: 1.5rem 0;
+	padding: 1.25rem;
+	border: 1px solid var(--course-border);
+	border-radius: 0.5rem;
+	background: var(--course-surface);
+	overflow-x: auto;
+}
+
+.arch-diagram figcaption {
+	margin-top: 0.75rem;
+	font-size: 0.82rem;
+	color: var(--course-muted);
+	text-align: center;
+}
+
+/* Navegación superior limpia */
+.header a {
+	white-space: nowrap;
+}
+
+/* Bloques de código */
+.expressive-code {
+	margin-block: 1.25rem;
+}
+
+/* Respuesta táctil y accesibilidad */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 2px;
+}
+
+/* Bloque discreto de autoría WebGae */
+.course-credit-box {
+	margin-top: 2.5rem;
+	padding: 1.1rem 1.35rem;
+	border: 1px solid var(--course-border);
+	border-radius: 0.5rem;
+	background: var(--course-surface);
+	font-size: 0.9rem;
+	line-height: 1.6;
+	color: var(--course-muted);
+}
+
+.course-credit-box p {
+	margin: 0;
+	max-width: none;
+}
+
+.course-credit-box a {
+	color: var(--sl-color-accent-high);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.course-credit-box a:hover {
+	color: var(--sl-color-accent);
+}
+
+.course-credit-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.55rem !important;
+	font-size: 0.84rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

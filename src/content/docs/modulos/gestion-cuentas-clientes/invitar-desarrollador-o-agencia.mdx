@@ -1,0 +1,112 @@
+---
+title: Invitar a un desarrollador o agencia
+description: "Procedimiento oficial paso a paso para invitar a un desarrollador o agencia a una cuenta de Cloudflare mediante políticas, alcances y roles."
+module: Gestión de cuentas Cloudflare para clientes y profesionales
+moduleNumber: 11
+moduleCode: "07B"
+modulePosition: 7.5
+moduleSlug: gestion-cuentas-clientes
+order: 3
+level: Inicial
+duration: 16 min
+kind: leccion
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Ejecutar correctamente el procedimiento oficial para invitar miembros en el panel de Cloudflare.
+- Configurar políticas de permisos definiendo alcance (*Scope*) y roles adecuados antes de enviar la invitación.
+- Aceptar y comprobar la invitación desde la cuenta del desarrollador o agencia.
+- Resolver los bloqueos habituales cuando una invitación queda pendiente o no muestra los recursos esperados.
+
+## Explicación técnica
+
+En Cloudflare, **solo un miembro con rol *Super Administrator* y correo electrónico verificado** puede ver, añadir, modificar o revocar miembros de una cuenta.
+
+El proceso oficial no entrega credenciales: genera una invitación vinculada al correo electrónico del profesional junto con una o varias **políticas de permisos** que se activan cuando el destinatario acepta.
+
+<ArchitectureDiagram
+	variant="invite-policy-flow"
+	caption="Flujo oficial de invitación en Cloudflare: el propietario define la política antes del envío y el acceso solo se activa tras la aceptación."
+/>
+
+## Procedimiento oficial paso a paso
+
+### Parte A · Desde la cuenta del cliente (*Super Administrator*)
+
+1. **Accede al panel de Cloudflare** en [dash.cloudflare.com](https://dash.cloudflare.com/) con la cuenta propietaria.
+2. **Selecciona la cuenta correspondiente** si el cliente administra más de una cuenta u organización.
+3. En el menú lateral izquierdo, entra en **Manage Account → Members**.
+4. Pulsa el botón **Invite members**.
+5. **Introduce el correo electrónico del profesional** (si necesitas invitar a varias personas de una misma agencia con idénticos permisos, Cloudflare permite separar varias direcciones por comas).
+6. **Crea una política de permisos (*Permission policies*):**
+   - Selecciona el **alcance (*Scope*)**: puedes conceder acceso a toda la cuenta (*Account*), a dominios concretos / grupos de dominios, o a recursos individuales específicos (por ejemplo, Workers concretos).
+   - Selecciona los **roles adecuados** según el trabajo contratado (por ejemplo, *Workers Platform Admin* para desarrollar en Workers/KV/D1/R2, o un rol más acotado si solo debe tocar un recurso).
+   - Si el profesional necesita dos permisos con alcances distintos (por ejemplo, administrar un Worker concreto y editar DNS en un solo dominio), añade una segunda política.
+7. Revisa el resumen de la política en pantalla y confirma que **no se incluyen permisos innecesarios** como facturación ni *Super Administrator*.
+8. **Envía la invitación.** El nuevo colaborador aparecerá en la tabla de **Members** en estado pendiente hasta que acepte.
+
+:::note[Requisito de cuenta del profesional]
+El profesional debe aceptar la invitación utilizando **exactamente la misma dirección de correo electrónico** a la que se envió. Si todavía no tenía cuenta en Cloudflare con ese correo, el enlace le permitirá crearla durante el proceso.
+:::
+
+### Parte B · Desde la cuenta del profesional o agencia
+
+9. **Abre el correo de invitación** enviado por Cloudflare y pulsa el enlace para revisar la solicitud.
+10. **Acepta la invitación** habiendo iniciado sesión con tu cuenta profesional (con 2FA activo).
+11. **Comprueba que el acceso funciona correctamente:**
+    - Recarga [dash.cloudflare.com](https://dash.cloudflare.com/) y verifica que la cuenta del cliente aparece en el selector de cuentas.
+    - Entra en la sección que debes administrar (por ejemplo, **Workers & Pages**, **D1**, **R2** o **DNS** del dominio asignado).
+    - Confirma que **puedes ver y operar** sobre los recursos acordados y que **no** ves áreas sensibles ajenas a tu tarea (como *Billing* o *Members*).
+
+### Comprobación opcional desde la terminal con Wrangler
+
+Si el profesional va a desplegar Workers desde su equipo local, puede verificar que la nueva cuenta ya es visible tras autenticarse con OAuth:
+
+```bash
+# Iniciar sesión con la cuenta profesional (abre el navegador)
+npx wrangler login
+
+# Listar identidad y cuentas accesibles para confirmar el Account ID del cliente
+npx wrangler whoami
+```
+
+## Aplicación práctica: qué pedirle al cliente en el momento de la invitación
+
+Envía al cliente estos cuatro datos concretos para evitar idas y vueltas:
+
+| Dato | Ejemplo |
+| :-- | :-- |
+| **Correo a invitar** | `dev@tu-agencia.example` |
+| **Ruta del panel** | `Manage Account → Members → Invite members` |
+| **Alcance sugerido** | Dominio `cliente.example` o recurso concreto |
+| **Rol mínimo recomendado** | `Workers Platform Admin` (sin `Billing` ni `Super Administrator`) |
+
+## Errores habituales
+
+- **Enviar la invitación a un alias que no coincide con la cuenta Cloudflare del desarrollador:** el enlace queda vinculado al correo exacto invitado; si la sesión está iniciada con otra cuenta, no verá la cuenta del cliente.
+- **Olvidar confirmar el correo principal del propietario:** impide que Cloudflare habilite el envío de invitaciones en **Members**.
+- **Seleccionar *Administrator* global por no detenerse a revisar los roles de producto:** concede mucho más acceso del necesario.
+- **No pulsar el botón de añadir política tras elegir el rol:** antes de enviar, verifica siempre que la política aparece listada dentro del resumen de permisos del miembro.
+
+## Buenas prácticas
+
+- Comprueba en la tabla **Members** del cliente que la columna de estado ya no aparece como pendiente y que el **2FA** del colaborador figura activo.
+- Si invitas a una agencia con varios desarrolladores, invita **a cada persona por separado** con su correo individual en lugar de compartir una cuenta genérica del tipo `equipo@agencia.com`.
+- Guarda el **Account ID** del cliente junto al proyecto (por ejemplo, en el `wrangler.jsonc` o documentación interna) para evitar desplegar en la cuenta equivocada.
+
+## Ejercicio propuesto
+
+Simula el envío de una invitación para un desarrollador externo encargado de mantener una API REST con Workers y D1 sobre `api.mi-negocio.example`. Documenta en una tabla los pasos exactos, el alcance que elegirías, el rol asignado y tres comprobaciones que hará el desarrollador tras aceptar.
+
+## Resumen
+
+Invitar a un colaborador en Cloudflare sigue un flujo predecible desde **Manage Account → Members → Invite members**: definir correo, construir políticas con alcance y rol mínimos, enviar, aceptar desde la cuenta profesional y comprobar el acceso tanto en el panel como en `npx wrangler whoami`.
+
+## Documentación oficial
+
+- [Manage account members](https://developers.cloudflare.com/fundamentals/manage-members/manage/)
+- [Cloudflare Fundamentals · Members and policies](https://developers.cloudflare.com/fundamentals/manage-members/)
+- [Roles and permissions](https://developers.cloudflare.com/fundamentals/manage-members/roles/)

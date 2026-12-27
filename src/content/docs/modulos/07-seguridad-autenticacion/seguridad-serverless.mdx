@@ -1,0 +1,82 @@
+---
+title: Seguridad en aplicaciones serverless
+description: Comprende el modelo de responsabilidad compartida y las superficies de ataque reales en aplicaciones construidas con Cloudflare Workers.
+module: Seguridad y autenticación
+moduleNumber: 7
+moduleSlug: 07-seguridad-autenticacion
+order: 1
+level: Intermedio
+duration: 12 min
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Distinguir qué protege Cloudflare automáticamente y qué sigue siendo responsabilidad de tu código.
+- Identificar los vectores de ataque más frecuentes en APIs serverless (inyección, IDOR, CSRF, SSRF, abuso de cuota).
+
+## Explicación técnica
+
+El entorno serverless elimina parches del sistema operativo y reduce el impacto de ataques de red (DDoS, TLS), pero **tu lógica de aplicación sigue estando expuesta a los mismos errores de seguridad** que cualquier backend tradicional.
+
+<ArchitectureDiagram
+	variant="auth-flow"
+	caption="Capas defensivas que atraviesa una petición antes de acceder a datos protegidos en un Worker."
+/>
+
+## Conceptos fundamentales
+
+| Protege la plataforma | Protege tu aplicación |
+| :-- | :-- |
+| TLS/HTTPS y parches de `workerd` | Autenticación y autorización por recurso |
+| Aislamiento entre V8 Isolates | Validación de entradas y consultas parametrizadas |
+| Mitigación DDoS básica | Rate limiting lógico y cuotas de negocio |
+| Cifrado de secretos en reposo | No filtrar secretos ni PII en código o logs |
+
+## Ejemplo de código
+
+Ejemplo de cabeceras defensivas globales en un Worker API:
+
+```ts title="src/lib/security.ts"
+export function applySecurityHeaders(response: Response): Response {
+	const out = new Response(response.body, response);
+	out.headers.set('X-Content-Type-Options', 'nosniff');
+	out.headers.set('X-Frame-Options', 'DENY');
+	out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+	out.headers.set(
+		'Strict-Transport-Security',
+		'max-age=31536000; includeSubDomains'
+	);
+	return out;
+}
+```
+
+## Explicación del código
+
+1. `HSTS` (`Strict-Transport-Security`): indica al navegador que utilice siempre HTTPS para tu dominio.
+2. `nosniff`, `DENY` y `Referrer-Policy`: reducen riesgos de ejecución indebida de tipos MIME, clickjacking y fuga de rutas sensibles en el header `Referer`.
+
+## Aplicación práctica
+
+Aplica defensa en profundidad: aunque protejas una ruta con WAF en el borde, mantén validación y control de acceso dentro del propio Worker.
+
+## Errores habituales
+
+- **Creer que "al ser serverless es inmune a ataques"**: la mayoría de incidentes nacen de IDOR, SQL sin parametrizar o secretos filtrados.
+
+## Buenas prácticas
+
+- Aplica el principio de **denegar por defecto**: exige autenticación salvo en rutas explícitamente públicas.
+
+## Ejercicio propuesto
+
+Revisa un endpoint existente de tu proyecto y anota tres controles de seguridad que actualmente no tenga (ej. límite de tamaño de cuerpo, rate limit, comprobación de propietario).
+
+## Resumen
+
+Cloudflare gestiona infraestructura, TLS y aislamiento del runtime; tu código es responsable de la validación, autenticación, autorización, consultas seguras y gestión de secretos.
+
+## Documentación oficial
+
+- [Seguridad en Cloudflare Workers](https://developers.cloudflare.com/workers/reference/security-model/)

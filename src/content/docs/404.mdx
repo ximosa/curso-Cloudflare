@@ -1,0 +1,47 @@
+---
+title: "404 · Página no encontrada"
+description: "La ruta solicitada no existe o ha sido movida dentro del curso de Cloudflare Workers para desarrolladores web."
+template: splash
+editUrl: false
+kind: indice
+hero:
+  title: "404 · Ruta no encontrada"
+  tagline: "No encontramos la lección o recurso que buscas. Puede que el enlace esté incompleto o que la página haya cambiado de ubicación."
+  actions:
+    - text: Volver a la portada
+      link: /curso-Cloudflare/
+      icon: left-arrow
+    - text: Ver temario completo
+      link: /curso-Cloudflare/temario/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Accesos rápidos al curso
+
+Puedes usar el buscador integrado (**`Ctrl K`** o **`⌘ K`**) desde la cabecera o retomar directamente alguno de los bloques principales:
+
+<CardGrid>
+	<Card title="Módulo 01 · Fundamentos">
+		Empieza desde cero con el runtime de Cloudflare Workers, edge computing y arquitectura general. [Ir al Módulo 01](/curso-Cloudflare/temario/#modulo-1)
+	</Card>
+	<Card title="Módulo 04 · APIs REST">
+		Rutas, validación, JSON, middleware, CORS y autenticación mediante tokens en Workers. [Ir al Módulo 04](/curso-Cloudflare/temario/#modulo-4)
+	</Card>
+	<Card title="Módulo 07B · Cuentas y permisos">
+		Gestión profesional de cuentas de clientes, roles, invitaciones y acceso individual a Workers. [Ir al Módulo 07B](/curso-Cloudflare/temario/#modulo-07b)
+	</Card>
+	<Card title="Módulo 09 · Proyectos reales">
+		Seis aplicaciones completas con D1, R2, Astro, autenticación y despliegue en producción. [Ir al Módulo 09](/curso-Cloudflare/temario/#modulo-9)
+	</Card>
+</CardGrid>
+
+<aside class="course-credit-box" aria-label="Sobre la autoría del curso">
+	<div>¿Crees que se trata de un enlace roto? Puedes abrir una incidencia en el <a href="https://github.com/ximosa/curso-Cloudflare" target="_blank" rel="noopener noreferrer">repositorio de GitHub</a> o visitar <a href="/curso-Cloudflare/sobre-el-curso/">la información del curso</a>.</div>
+	<div class="course-credit-links">
+		<a href="/curso-Cloudflare/sobre-el-curso/">Sobre el curso</a>
+		<span aria-hidden="true">·</span>
+		<a href="https://webgae.com/" target="_blank" rel="noopener noreferrer">WebGae</a>
+	</div>
+</aside>

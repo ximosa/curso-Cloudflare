@@ -1,0 +1,102 @@
+---
+title: Qué significa serverless y edge computing
+description: Entiende los principios del modelo serverless y la computación en el borde (edge computing) para reducir latencia y eliminar gestión de servidores.
+module: Introducción a Cloudflare Workers
+moduleNumber: 1
+moduleSlug: 01-introduccion
+order: 2
+level: Inicial
+duration: 12 min
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Definir con precisión qué es *serverless* más allá del eslogan comercial.
+- Comprender cómo el *edge computing* reduce la latencia física en aplicaciones web globales.
+- Evaluar cuándo la proximidad al usuario mejora realmente la experiencia y cuándo importa también la ubicación de los datos.
+
+## Explicación técnica
+
+**Serverless** no significa que no existan servidores; significa que tú no aprovisionas, actualizas, parcheas ni escalas máquinas virtuales. Escribes código centrado en la lógica de negocio y el proveedor ejecuta cada petición bajo demanda, cobrando por uso efectivo.
+
+**Edge computing** lleva esa ejecución a cientos de centros de datos repartidos por todo el mundo. En lugar de que un usuario en Madrid, Bogotá o Tokio viaje hasta un único servidor en Virginia, su petición entra al nodo más cercano de la red Anycast de Cloudflare.
+
+<ArchitectureDiagram
+	variant="edge-vs-origin"
+	caption="Comparativa de recorrido de red entre un servidor en una sola región y un Worker distribuido en la red global."
+/>
+
+## Conceptos fundamentales
+
+- **Anycast**: técnica de enrutamiento IP que dirige cada petición al centro de datos disponible más cercano.
+- **Latencia TTFB (*Time to First Byte*)**: tiempo que transcurre desde que el navegador envía la petición hasta recibir el primer byte de la respuesta.
+- **Gravedad de los datos**: si tu Worker corre muy cerca del usuario pero consulta una base de datos centralizada al otro lado del planeta, la latencia total seguirá limitada por esa consulta.
+- **Smart Placement**: funcionalidad de Cloudflare que permite acercar automáticamente la ejecución del Worker a la base de datos o API de origen cuando el código hace múltiples consultas secuenciales.
+
+## Ejemplo de código
+
+Puedes inspeccionar desde dónde se atiende una petición y añadir métricas básicas en las cabeceras de respuesta:
+
+```ts title="src/index.ts"
+export default {
+	async fetch(request: Request): Promise<Response> {
+		const inicio = performance.now();
+		const cf = request.cf;
+
+		const datos = {
+			centroDeDatos: cf?.colo ?? 'LOCAL',
+			pais: cf?.country ?? 'DESCONOCIDO',
+			ciudad: cf?.city ?? 'DESCONOCIDA',
+			protocolo: cf?.httpProtocol ?? 'HTTP/1.1',
+		};
+
+		const duracionMs = (performance.now() - inicio).toFixed(2);
+
+		return Response.json(datos, {
+			headers: {
+				'Server-Timing': `worker;dur=${duracionMs}`,
+			},
+		});
+	},
+} satisfies ExportedHandler;
+```
+
+## Explicación del código
+
+1. `request.cf`: objeto de solo lectura añadido por Cloudflare con información de red (aeropuerto/PoP en `colo`, país, ciudad, protocolo HTTP).
+2. `performance.now()`: mide tiempo transcurrido en milisegundos con la salvedad de que en producción el reloj avanza principalmente cuando ocurre I/O para mitigar ataques de canal lateral (*Spectre*).
+3. `Server-Timing`: cabecera estándar que aparece en la pestaña Network de las DevTools del navegador para auditar tiempos de servidor.
+
+## Aplicación práctica
+
+El edge computing brilla en:
+- Autenticación temprana y verificación de tokens antes de tocar el origen.
+- Renderizado HTML rápido de páginas públicas o personalizadas por región/idioma.
+- Caché inteligente de respuestas API y activos estáticos.
+- Redirecciones dinámicas, pruebas A/B y protección frente a bots.
+
+## Errores habituales
+
+- **Creer que ejecutar en el edge acelera todo automáticamente**: si haces 5 consultas `await` seguidas a una base de datos en un solo continente, el viaje de red se multiplica.
+- **Ignorar la consistencia geográfica**: algunos datos (como lecturas frecuentes de configuración) encajan en KV; otros (como transacciones fuertes) necesitan D1 o Durable Objects.
+
+## Buenas prácticas
+
+- Combina ejecución en el borde con caché HTTP (`Cache-Control`) y bindings cercanos.
+- Paraleliza llamadas independientes con `Promise.all()`.
+- Evalúa **Smart Placement** cuando tu Worker sea un backend que consulta un origen externo lejano.
+
+## Ejercicio propuesto
+
+Modifica el ejemplo anterior para devolver una respuesta distinta según el código de país en `request.cf?.country`: saludo en español para `ES`, `MX`, `AR`, `CO` o `CL`, y saludo en inglés por defecto. En local, permite sobrescribir el país con el parámetro de query `?country=ES` para poder probarlo.
+
+## Resumen
+
+Serverless elimina la gestión de infraestructura, mientras que el edge computing ejecuta tu lógica cerca del usuario final. El máximo rendimiento se logra al combinar ambos con estrategias inteligentes de caché y ubicación de datos.
+
+## Documentación oficial
+
+- [Red global de Cloudflare y Smart Placement](https://developers.cloudflare.com/workers/configuration/smart-placement/)
+- [Propiedad request.cf](https://developers.cloudflare.com/workers/runtime-apis/request/#the-cf-property-requestinitcfproperties)

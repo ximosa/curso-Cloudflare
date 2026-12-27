@@ -1,0 +1,130 @@
+---
+title: Arquitectura general de una aplicación basada en Workers
+description: Diseña la arquitectura interna de una aplicación real con Cloudflare Workers separando enrutamiento, validación, servicios y acceso a datos.
+module: Introducción a Cloudflare Workers
+moduleNumber: 1
+moduleSlug: 01-introduccion
+order: 7
+level: Inicial
+duration: 14 min
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Comprender cómo fluye una petición HTTP desde el cliente hasta la respuesta pasando por capas bien delimitadas.
+- Diseñar una estructura de carpetas mantenible para proyectos medianos y grandes en Workers.
+- Evitar acoplar la lógica de negocio a `Request`, `Response` o detalles internos de D1/KV.
+
+## Explicación técnica
+
+Aunque un Worker puede vivir en un único archivo `src/index.ts` durante las primeras pruebas, una aplicación profesional necesita una separación clara de responsabilidades:
+
+1. **Capa de entrada (`src/index.ts`)**: recibe `request`, `env` y `ctx`, aplica middleware global (CORS, cabecera de seguridad, captura de errores) y delega en el router.
+2. **Capa de rutas / controladores (`src/routes/`)**: interpreta método, parámetros de URL y cuerpo HTTP, valida la entrada y construye la respuesta HTTP adecuada.
+3. **Capa de servicios / dominio (`src/services/`)**: contiene las reglas de negocio puras, reutilizables y fáciles de testear sin servidor HTTP.
+4. **Capa de repositorios / adaptadores (`src/repositories/`)**: encapsula el acceso a D1, KV, R2 o APIs externas.
+
+<ArchitectureDiagram
+	variant="request-lifecycle"
+	caption="Flujo completo de una petición atravesando un Worker modular y sus bindings declarativos."
+/>
+
+## Conceptos fundamentales
+
+```text
+mi-worker/
+├── src/
+│   ├── index.ts              # Punto de entrada y manejo global de errores
+│   ├── env.ts                # Tipos de entorno (o worker-configuration.d.ts)
+│   ├── routes/               # Endpoints HTTP (ej. users.ts, posts.ts)
+│   ├── services/             # Reglas de negocio
+│   ├── repositories/         # Consultas D1, acceso KV y R2
+│   └── lib/                  # Utilidades (responses, validation, logger)
+├── migrations/               # Migraciones SQL para D1
+├── test/                     # Pruebas automatizadas
+├── package.json
+├── tsconfig.json
+└── wrangler.jsonc
+```
+
+## Ejemplo de código
+
+Ejemplo mínimo de separación limpia entre entrada HTTP, servicio y repositorio:
+
+```ts title="src/lib/http.ts"
+export function jsonError(message: string, status: number): Response {
+	return Response.json({ error: message }, { status });
+}
+```
+
+```ts title="src/services/greeting.ts"
+export function buildGreeting(name: string): string {
+	const cleaned = name.trim();
+	if (cleaned.length < 2) {
+		throw new Error('INVALID_NAME');
+	}
+	return `Hola, ${cleaned}. Tu API en Cloudflare Workers está lista.`;
+}
+```
+
+```ts title="src/index.ts"
+import { jsonError } from './lib/http';
+import { buildGreeting } from './services/greeting';
+
+export default {
+	async fetch(request: Request): Promise<Response> {
+		const url = new URL(request.url);
+
+		if (request.method !== 'GET' || url.pathname !== '/api/saludo') {
+			return jsonError('Recurso no encontrado', 404);
+		}
+
+		try {
+			const name = url.searchParams.get('nombre') ?? '';
+			const message = buildGreeting(name);
+			return Response.json({ message });
+		} catch (err) {
+			if (err instanceof Error && err.message === 'INVALID_NAME') {
+				return jsonError('El parámetro "nombre" debe tener al menos 2 caracteres.', 400);
+			}
+			return jsonError('Error interno del servidor', 500);
+		}
+	},
+} satisfies ExportedHandler;
+```
+
+## Explicación del código
+
+1. `src/services/greeting.ts` no conoce `Request`, `Response` ni `env`: puede probarse con pruebas unitarias instantáneas.
+2. `src/lib/http.ts` unifica el formato JSON de error en toda la aplicación.
+3. `src/index.ts` traduce excepciones de dominio (`INVALID_NAME`) a códigos HTTP (`400`) y oculta detalles internos ante errores inesperados (`500`).
+
+## Aplicación práctica
+
+Con esta estructura, añadir una nueva funcionalidad (por ejemplo, gestión de pedidos) consiste en crear `routes/orders.ts`, `services/orders.ts` y `repositories/orders.ts` sin convertir `index.ts` en un archivo difícil de leer.
+
+## Errores habituales
+
+- **Mezclar SQL, validación de formularios y cabeceras CORS en un solo bloque `if/else`**: dificulta la lectura, el testeo y la seguridad.
+- **Filtrar trazas o mensajes internos en respuestas `500`**: registra el error real en los logs y devuelve un mensaje genérico seguro al cliente.
+
+## Buenas prácticas
+
+- Respeta el flujo unidireccional: `Ruta → Servicio → Repositorio`.
+- Usa tipos estrictos de TypeScript en todas las fronteras entre capas.
+- Mantén `wrangler.jsonc` y las migraciones SQL en la raíz del proyecto bajo control de versiones.
+
+## Ejercicio propuesto
+
+Organiza un Worker de gestión de tareas imaginario en la estructura de carpetas anterior y escribe en un archivo de notas qué función iría en `routes/tasks.ts`, qué reglas irían en `services/tasks.ts` y qué consultas irían en `repositories/tasks.ts`.
+
+## Resumen
+
+Una aplicación sólida en Cloudflare Workers separa claramente la capa HTTP (`routes`), las reglas de negocio (`services`), el acceso a bindings (`repositories`) y los helpers compartidos (`lib`). En el siguiente módulo configuraremos el entorno local con Node.js y Wrangler para ejecutar y desplegar este código.
+
+## Documentación oficial
+
+- [Guía de primeros pasos de Cloudflare Workers](https://developers.cloudflare.com/workers/get-started/guide/)
+- [Configuración de proyectos con Wrangler](https://developers.cloudflare.com/workers/wrangler/configuration/)

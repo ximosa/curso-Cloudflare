@@ -1,0 +1,91 @@
+---
+title: Arquitectura Astro con backend en Cloudflare Workers
+description: Descubre cómo combinar Astro y Cloudflare Workers usando @astrojs/cloudflare bajo un mismo despliegue o mediante un backend API independiente.
+module: Integración con Astro
+moduleNumber: 8
+moduleSlug: 08-integracion-astro
+order: 1
+level: Intermedio
+duration: 12 min
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Comprender las dos arquitecturas recomendadas para unir Astro y Cloudflare Workers.
+- Identificar cuándo conviene desplegar todo junto con `@astrojs/cloudflare` y cuándo separar el Worker API.
+
+## Explicación técnica
+
+Astro y Cloudflare Workers encajan de forma natural: Astro genera HTML rápido con cero JavaScript innecesario en el cliente, y Workers aporta SSR, API endpoints (`/api/*`) y acceso nativo a D1, KV y R2.
+
+<ArchitectureDiagram
+	variant="astro-workers"
+	caption="Aplicación full-stack con Astro, @astrojs/cloudflare, Static Assets y bindings de datos."
+/>
+
+## Conceptos fundamentales
+
+| Arquitectura | Cuándo elegirla | Ventajas |
+| :-- | :-- | :-- |
+| **Unificada (`@astrojs/cloudflare`)** | Sitios web, SaaS, paneles, formularios y blogs dinámicos | Mismo dominio, sin CORS, cookies sencillas, un solo `wrangler deploy` |
+| **Desacoplada (Astro + Worker API aparte)** | API consumida también por apps móviles u otros clientes | Escalado y ciclos de despliegue independientes |
+
+## Ejemplo de configuración
+
+Configuración vigente con `@astrojs/cloudflare` sobre Cloudflare Workers:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
+
+export default defineConfig({
+	output: 'server', // o páginas concretas prerenderizadas con export const prerender = true
+	adapter: cloudflare(),
+});
+```
+
+```jsonc title="wrangler.jsonc"
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "mi-app-astro",
+	"compatibility_date": "2026-12-25",
+	"main": "@astrojs/cloudflare/entrypoints/server",
+	"assets": {
+		"directory": "./dist"
+	},
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"]
+}
+```
+
+## Explicación del código
+
+1. `main: "@astrojs/cloudflare/entrypoints/server"`: entrypoint unificado del adaptador oficial para Workers.
+2. `assets.directory: "./dist"`: sirve los archivos estáticos compilados (CSS, JS, imágenes, páginas prerenderizadas) directamente desde la red edge de Cloudflare.
+3. `global_fetch_strictly_public`: asegura un comportamiento estándar y seguro al realizar `fetch()` hacia URLs públicas.
+
+## Aplicación práctica
+
+Para la mayoría de aplicaciones web nuevas, comienza con la **arquitectura unificada** y extrae un Worker independiente únicamente cuando necesites una API compartida con múltiples frontends o apps nativas.
+
+## Errores habituales
+
+- **Usar documentación antigua basada en Cloudflare Pages cuando el proyecto nuevo se despliega en Workers con Static Assets**.
+
+## Buenas prácticas
+
+- Mantén prerenderizadas las páginas de marketing y documentación (`export const prerender = true`) y usa SSR solo en páginas privadas o dinámicas.
+
+## Ejercicio propuesto
+
+Revisa un proyecto Astro actual y clasifica sus rutas en dos grupos: cuáles pueden seguir siendo estáticas (HTML prerenderizado) y cuáles requieren ejecución dinámica en el Worker.
+
+## Resumen
+
+Con `@astrojs/cloudflare` puedes unir frontend Astro, rutas SSR y endpoints de API con acceso a D1, KV y R2 en un único despliegue sencillo sobre Cloudflare Workers.
+
+## Documentación oficial
+
+- [Adaptador @astrojs/cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/)
+- [Guía oficial de Astro en Cloudflare Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/)

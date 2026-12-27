@@ -1,0 +1,184 @@
+---
+import { getCollection } from 'astro:content';
+import { withBase } from '../lib/url';
+
+const entries = await getCollection('docs');
+
+const modulesMap = new Map<
+	number,
+	{
+		number: number;
+		code: string;
+		position: number;
+		anchorId: string;
+		title: string;
+		lessons: Array<{
+			title: string;
+			description: string;
+			href: string;
+			order: number;
+			level: string;
+			duration: string;
+			kind: string;
+		}>;
+	}
+>();
+
+for (const entry of entries) {
+	const data = entry.data as {
+		title: string;
+		description?: string;
+		module?: string;
+		moduleNumber?: number;
+		moduleCode?: string;
+		modulePosition?: number;
+		order?: number;
+		level?: string;
+		duration?: string;
+		kind?: string;
+	};
+	if (!data.moduleNumber || !data.module) continue;
+
+	if (!modulesMap.has(data.moduleNumber)) {
+		const code = data.moduleCode || String(data.moduleNumber).padStart(2, '0');
+		modulesMap.set(data.moduleNumber, {
+			number: data.moduleNumber,
+			code,
+			position: data.modulePosition ?? data.moduleNumber,
+			anchorId: data.moduleCode ? data.moduleCode.toLowerCase() : String(data.moduleNumber),
+			title: data.module,
+			lessons: [],
+		});
+	}
+
+	const cleanSlug = entry.id.replace(/\.(md|mdx)$/, '');
+	modulesMap.get(data.moduleNumber)!.lessons.push({
+		title: data.title,
+		description: data.description || '',
+		href: withBase(`/${cleanSlug}/`),
+		order: data.order ?? 99,
+		level: data.level || 'Intermedio',
+		duration: data.duration || '15 min',
+		kind: data.kind || 'leccion',
+	});
+}
+
+const modules = [...modulesMap.values()]
+	.sort((a, b) => a.position - b.position)
+	.map((mod) => ({
+		...mod,
+		lessons: mod.lessons.sort((a, b) => a.order - b.order),
+	}));
+
+const totalLessons = modules.reduce((acc, mod) => acc + mod.lessons.length, 0);
+---
+
+<div class="course-index">
+	<p class="course-index-summary">
+		<strong>{modules.length} módulos</strong> · <strong>{totalLessons} lecciones y proyectos</strong> · Acceso abierto y estructurado por progresión técnica.
+	</p>
+
+	{modules.map((mod) => (
+		<section id={`modulo-${mod.anchorId}`} class="module-block">
+			<h2>
+				Módulo {mod.code}. {mod.title}
+			</h2>
+			<p class="module-count">{mod.lessons.length} {mod.lessons.length === 1 ? 'unidad' : 'unidades'}</p>
+			<ol class="lesson-list">
+				{mod.lessons.map((lesson) => (
+					<li>
+						<a href={lesson.href} class="lesson-row">
+							<div class="lesson-row-main">
+								<span class="lesson-row-title">{lesson.title}</span>
+								<span class="lesson-row-meta">
+									{lesson.kind === 'proyecto' ? 'Proyecto · ' : ''}{lesson.level} · {lesson.duration}
+								</span>
+							</div>
+							{lesson.description && <p class="lesson-row-desc">{lesson.description}</p>}
+						</a>
+					</li>
+				))}
+			</ol>
+		</section>
+	))}
+</div>
+
+<style>
+	.course-index-summary {
+		color: var(--course-muted);
+		font-size: 0.94rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.module-block {
+		margin-top: 2.25rem;
+		scroll-margin-top: 5.5rem;
+	}
+
+	.module-block h2 {
+		margin-bottom: 0.25rem;
+	}
+
+	.module-count {
+		margin: 0 0 0.85rem 0;
+		font-size: 0.82rem;
+		color: var(--course-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.lesson-list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		border-top: 1px solid var(--course-border);
+	}
+
+	.lesson-list li {
+		margin: 0;
+		border-bottom: 1px solid var(--course-border);
+	}
+
+	.lesson-row {
+		display: block;
+		padding: 0.85rem 0.5rem;
+		text-decoration: none;
+		color: inherit;
+		transition: background 140ms ease;
+	}
+
+	.lesson-row:hover {
+		background: var(--course-surface);
+	}
+
+	.lesson-row-main {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0.35rem 1rem;
+	}
+
+	.lesson-row-title {
+		font-weight: 600;
+		color: var(--sl-color-white);
+		font-size: 0.95rem;
+	}
+
+	.lesson-row:hover .lesson-row-title {
+		color: var(--sl-color-accent);
+	}
+
+	.lesson-row-meta {
+		font-size: 0.8rem;
+		color: var(--course-muted);
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.lesson-row-desc {
+		margin: 0.25rem 0 0 0;
+		font-size: 0.86rem;
+		color: var(--course-muted);
+		line-height: 1.5;
+	}
+</style>

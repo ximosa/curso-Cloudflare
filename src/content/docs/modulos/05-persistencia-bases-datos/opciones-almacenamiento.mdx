@@ -1,0 +1,87 @@
+---
+title: Qué opciones de almacenamiento ofrece Cloudflare
+description: Visión panorámica de Workers KV, Cloudflare D1, Cloudflare R2 y Durable Objects para elegir la pieza de persistencia adecuada desde el inicio.
+module: Persistencia y bases de datos
+moduleNumber: 5
+moduleSlug: 05-persistencia-bases-datos
+order: 1
+level: Intermedio
+duration: 12 min
+---
+
+import ArchitectureDiagram from '../../../../components/ArchitectureDiagram.astro';
+
+## Objetivos de aprendizaje
+
+- Diferenciar las cuatro soluciones principales de almacenamiento en el ecosistema Cloudflare.
+- Reconocer la consistencia, el modelo de datos y los casos de uso ideales de cada servicio.
+
+## Explicación técnica
+
+Como los Workers no tienen disco local persistente, Cloudflare ofrece cuatro primitivas especializadas que se conectan directamente mediante *bindings* en `wrangler.jsonc`.
+
+<ArchitectureDiagram
+	variant="storage-map"
+	caption="Mapa de opciones de persistencia nativas de Cloudflare según tipo de dato y consistencia."
+/>
+
+## Conceptos fundamentales
+
+| Servicio | Modelo de datos | Consistencia | Uso principal |
+| :-- | :-- | :-- | :-- |
+| **Workers KV** | Clave / valor | Eventual | Configuración, feature flags, caché de lectura masiva |
+| **Cloudflare D1** | Relacional (SQLite) | Fuerte (primaria) | Usuarios, notas, productos, pedidos, CRUD general |
+| **Cloudflare R2** | Objetos binarios (S3) | Fuerte | Imágenes, PDFs, vídeos, copias de seguridad |
+| **Durable Objects** | Actor con estado / SQLite | Fuerte y coordinada | Chats, salas colaborativas, contadores exactos, rate limit |
+
+## Ejemplo de código
+
+Declaración combinada de bindings de almacenamiento en `wrangler.jsonc`:
+
+```jsonc title="wrangler.jsonc"
+{
+	"kv_namespaces": [
+		{ "binding": "CACHE", "id": "<KV_NAMESPACE_ID>" }
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "app-db",
+			"database_id": "<D1_DATABASE_ID>"
+		}
+	],
+	"r2_buckets": [
+		{ "binding": "MEDIA", "bucket_name": "app-media" }
+	]
+}
+```
+
+## Explicación del código
+
+1. Cada servicio se inyecta con el nombre de `binding` que tú eliges dentro de `env`.
+2. No necesitas gestionar contraseñas, hostnames ni pools de conexión TCP.
+
+## Aplicación práctica
+
+En aplicaciones reales es habitual combinar dos servicios: por ejemplo **D1** para usuarios y metadatos, **R2** para archivos adjuntos y **KV** para caché de respuestas frecuentes.
+
+## Errores habituales
+
+- **Intentar guardar relaciones complejas en KV**: acaba provocando lecturas múltiples y pérdida de consistencia. Usa D1.
+- **Guardar imágenes grandes en base64 dentro de D1**: encarece y ralentiza la base de datos. Usa R2 y guarda solo la clave en D1.
+
+## Buenas prácticas
+
+- Comienza eligiendo el modelo que encaja con tu patrón de lectura y escritura, no el primero que conozcas.
+
+## Ejercicio propuesto
+
+Para un marketplace sencillo (usuarios, catálogo, imágenes de productos, configuración global de la tienda y carritos concurrentes), asigna cada tipo de dato al servicio de Cloudflare más adecuado.
+
+## Resumen
+
+KV, D1, R2 y Durable Objects cubren prácticamente cualquier necesidad de persistencia web moderna mediante bindings declarativos y sin administrar servidores de base de datos.
+
+## Documentación oficial
+
+- [Opciones de almacenamiento en Cloudflare](https://developers.cloudflare.com/workers/platform/storage-objects/)

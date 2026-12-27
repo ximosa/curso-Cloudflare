@@ -1,0 +1,406 @@
+---
+interface Props {
+	variant:
+		| 'request-lifecycle'
+		| 'edge-vs-origin'
+		| 'storage-map'
+		| 'astro-workers'
+		| 'r2-pipeline'
+		| 'auth-flow'
+		| 'ci-cd'
+		| 'account-ownership'
+		| 'invite-policy-flow'
+		| 'rbac-policy-model'
+		| 'multi-client-switcher'
+		| 'agency-client-lifecycle';
+	caption: string;
+}
+
+const { variant, caption } = Astro.props;
+---
+
+<figure class="arch-diagram">
+	{variant === 'request-lifecycle' && (
+		<svg viewBox="0 0 760 170" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="16" y="48" width="130" height="72" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" />
+			<text x="81" y="79" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Cliente HTTP</text>
+			<text x="81" y="99" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="11">Navegador / CLI</text>
+
+			<line x1="146" y1="84" x2="206" y2="84" stroke="#f6821f" stroke-width="2" />
+			<polygon points="206,79 216,84 206,89" fill="#f6821f" />
+			<text x="181" y="74" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="10">HTTPS</text>
+
+			<rect x="218" y="34" width="175" height="100" rx="8" fill="none" stroke="#f6821f" stroke-width="1.8" />
+			<text x="305" y="62" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Cloudflare Worker</text>
+			<text x="305" y="82" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="11">V8 Isolate (workerd)</text>
+			<text x="305" y="102" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">fetch(request, env, ctx)</text>
+			<text x="305" y="119" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">Arranque en milisegundos</text>
+
+			<line x1="393" y1="60" x2="462" y2="40" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+			<line x1="393" y1="84" x2="462" y2="84" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+			<line x1="393" y1="108" x2="462" y2="128" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+
+			<rect x="466" y="16" width="132" height="44" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+			<text x="532" y="42" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Workers KV / D1</text>
+
+			<rect x="466" y="66" width="132" height="40" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+			<text x="532" y="90" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">R2 Storage</text>
+
+			<rect x="466" y="112" width="132" height="42" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+			<text x="532" y="137" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Durable Objects</text>
+
+			<rect x="622" y="48" width="122" height="72" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="4 3" />
+			<text x="683" y="79" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">APIs externas</text>
+			<text x="683" y="98" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Resend, Stripe...</text>
+			<line x1="393" y1="84" x2="622" y2="84" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="3 3" />
+		</svg>
+	)}
+
+	{variant === 'edge-vs-origin' && (
+		<svg viewBox="0 0 760 200" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<text x="20" y="26" fill="currentColor" font-size="12" font-weight="600">Arquitectura tradicional (una región)</text>
+			<rect x="20" y="38" width="120" height="46" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="80" y="65" text-anchor="middle" fill="currentColor" font-size="11">Usuario global</text>
+			<line x1="140" y1="61" x2="540" y2="61" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="5 4" />
+			<text x="340" y="53" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Mayor latencia de red hacia un único centro de datos</text>
+			<rect x="546" y="38" width="190" height="46" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="641" y="65" text-anchor="middle" fill="currentColor" font-size="11">Servidor de origen único</text>
+
+			<text x="20" y="122" fill="currentColor" font-size="12" font-weight="600">Cloudflare Workers (red global distribuida)</text>
+			<rect x="20" y="134" width="120" height="46" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="80" y="161" text-anchor="middle" fill="currentColor" font-size="11">Usuario global</text>
+			<line x1="140" y1="157" x2="225" y2="157" stroke="#f6821f" stroke-width="2" />
+			<polygon points="225,152 235,157 225,162" fill="#f6821f" />
+			<rect x="237" y="134" width="160" height="46" rx="6" fill="none" stroke="#f6821f" stroke-width="1.6" />
+			<text x="317" y="154" text-anchor="middle" fill="currentColor" font-size="11" font-weight="600">Nodo cercano</text>
+			<text x="317" y="170" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Ejecución inmediata</text>
+			<rect x="424" y="134" width="145" height="46" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+			<text x="496" y="161" text-anchor="middle" fill="currentColor" font-size="11">KV / Caché global</text>
+			<rect x="592" y="134" width="144" height="46" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+			<text x="664" y="161" text-anchor="middle" fill="currentColor" font-size="11">D1 / R2 / DO</text>
+		</svg>
+	)}
+
+	{variant === 'storage-map' && (
+		<svg viewBox="0 0 760 160" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="16" y="24" width="170" height="112" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="101" y="54" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Workers KV</text>
+			<text x="101" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="11">Clave / Valor global</text>
+			<text x="101" y="96" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">Consistencia eventual</text>
+			<text x="101" y="114" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">Ideal: lectura masiva</text>
+
+			<rect x="202" y="24" width="170" height="112" rx="8" fill="none" stroke="#f6821f" stroke-width="1.6" />
+			<text x="287" y="54" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Cloudflare D1</text>
+			<text x="287" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="11">SQLite relacional</text>
+			<text x="287" y="96" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">SQL + migraciones</text>
+			<text x="287" y="114" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">Ideal: apps CRUD</text>
+
+			<rect x="388" y="24" width="170" height="112" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="473" y="54" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Cloudflare R2</text>
+			<text x="473" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="11">Objetos y binarios</text>
+			<text x="473" y="96" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">Compatible con S3</text>
+			<text x="473" y="114" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">Ideal: archivos/media</text>
+
+			<rect x="574" y="24" width="170" height="112" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="659" y="54" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Durable Objects</text>
+			<text x="659" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="11">Estado coordinado</text>
+			<text x="659" y="96" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">Consistencia fuerte</text>
+			<text x="659" y="114" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="10">Ideal: WebSockets/colas</text>
+		</svg>
+	)}
+
+	{variant === 'astro-workers' && (
+		<svg viewBox="0 0 760 175" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="20" y="50" width="135" height="72" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="87" y="81" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Navegador</text>
+			<text x="87" y="101" text-anchor="middle" fill="currentColor" fill-opacity="0.66" font-size="11">HTML + Islands</text>
+
+			<line x1="155" y1="86" x2="225" y2="86" stroke="#f6821f" stroke-width="2" />
+			<polygon points="225,81 235,86 225,91" fill="#f6821f" />
+
+			<rect x="237" y="28" width="225" height="116" rx="8" fill="none" stroke="#f6821f" stroke-width="1.6" />
+			<text x="349" y="54" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Astro + @astrojs/cloudflare</text>
+			<rect x="255" y="68" width="90" height="58" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.2" />
+			<text x="300" y="94" text-anchor="middle" fill="currentColor" font-size="11">Assets</text>
+			<text x="300" y="110" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="10">./dist</text>
+			<rect x="357" y="68" width="90" height="58" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.2" />
+			<text x="402" y="94" text-anchor="middle" fill="currentColor" font-size="11">SSR / API</text>
+			<text x="402" y="110" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="10">Worker</text>
+
+			<line x1="462" y1="62" x2="536" y2="45" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+			<line x1="462" y1="86" x2="536" y2="86" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+			<line x1="462" y1="112" x2="536" y2="128" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+
+			<rect x="540" y="22" width="195" height="40" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+			<text x="637" y="46" text-anchor="middle" fill="currentColor" font-size="12">Bindings D1 (SQL)</text>
+			<rect x="540" y="68" width="195" height="40" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+			<text x="637" y="92" text-anchor="middle" fill="currentColor" font-size="12">Bindings R2 (Archivos)</text>
+			<rect x="540" y="114" width="195" height="40" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+			<text x="637" y="138" text-anchor="middle" fill="currentColor" font-size="12">Bindings KV (Sesiones)</text>
+		</svg>
+	)}
+
+	{variant === 'r2-pipeline' && (
+		<svg viewBox="0 0 760 140" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="16" y="34" width="145" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="88" y="64" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Subida multipart</text>
+			<text x="88" y="83" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">POST /api/images</text>
+
+			<line x1="161" y1="68" x2="208" y2="68" stroke="#f6821f" stroke-width="2" />
+			<polygon points="208,63 218,68 208,73" fill="#f6821f" />
+
+			<rect x="220" y="34" width="155" height="68" rx="8" fill="none" stroke="#f6821f" stroke-width="1.5" />
+			<text x="297" y="64" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Validación Worker</text>
+			<text x="297" y="83" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">MIME, tamaño y clave</text>
+
+			<line x1="375" y1="68" x2="422" y2="68" stroke="#f6821f" stroke-width="2" />
+			<polygon points="422,63 432,68 422,73" fill="#f6821f" />
+
+			<rect x="434" y="34" width="140" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="504" y="64" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Bucket R2</text>
+			<text x="504" y="83" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">bucket.put(key, ...)</text>
+
+			<line x1="574" y1="68" x2="612" y2="68" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+			<polygon points="612,63 622,68 612,73" fill="currentColor" fill-opacity="0.65" />
+
+			<rect x="624" y="34" width="120" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="684" y="64" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Metadatos D1</text>
+			<text x="684" y="83" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Índice y permisos</text>
+		</svg>
+	)}
+
+	{variant === 'auth-flow' && (
+		<svg viewBox="0 0 760 140" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="16" y="34" width="135" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="83" y="64" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Petición</text>
+			<text x="83" y="83" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Cookie HttpOnly / Token</text>
+
+			<line x1="151" y1="68" x2="195" y2="68" stroke="#f6821f" stroke-width="2" />
+			<polygon points="195,63 205,68 195,73" fill="#f6821f" />
+
+			<rect x="207" y="34" width="155" height="68" rx="8" fill="none" stroke="#f6821f" stroke-width="1.5" />
+			<text x="284" y="64" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Middleware Auth</text>
+			<text x="284" y="83" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Rate limit + CORS</text>
+
+			<line x1="362" y1="68" x2="408" y2="68" stroke="#f6821f" stroke-width="2" />
+			<polygon points="408,63 418,68 408,73" fill="#f6821f" />
+
+			<rect x="420" y="34" width="155" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="497" y="64" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Verificación cripto</text>
+			<text x="497" y="83" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Web Crypto / KV / D1</text>
+
+			<line x1="575" y1="68" x2="615" y2="68" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+			<polygon points="615,63 625,68 615,73" fill="currentColor" fill-opacity="0.65" />
+
+			<rect x="627" y="34" width="117" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="685" y="64" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Control rol</text>
+			<text x="685" y="83" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">200 / 401 / 403</text>
+		</svg>
+	)}
+
+	{variant === 'ci-cd' && (
+		<svg viewBox="0 0 760 135" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="16" y="32" width="130" height="66" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="81" y="61" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">GitHub Push</text>
+			<text x="81" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">PR o rama main</text>
+
+			<line x1="146" y1="65" x2="188" y2="65" stroke="#f6821f" stroke-width="2" />
+			<polygon points="188,60 198,65 188,70" fill="#f6821f" />
+
+			<rect x="200" y="32" width="150" height="66" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="275" y="61" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">GitHub Actions</text>
+			<text x="275" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">tsc + tests + build</text>
+
+			<line x1="350" y1="65" x2="392" y2="65" stroke="#f6821f" stroke-width="2" />
+			<polygon points="392,60 402,65 392,70" fill="#f6821f" />
+
+			<rect x="404" y="32" width="160" height="66" rx="8" fill="none" stroke="#f6821f" stroke-width="1.5" />
+			<text x="484" y="61" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Wrangler Deploy</text>
+			<text x="484" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">staging / producción</text>
+
+			<line x1="564" y1="65" x2="606" y2="65" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+			<polygon points="606,60 616,65 606,70" fill="currentColor" fill-opacity="0.65" />
+
+			<rect x="618" y="32" width="126" height="66" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="681" y="61" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Observabilidad</text>
+			<text x="681" y="80" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Logs + Rollback</text>
+		</svg>
+	)}
+
+	{variant === 'account-ownership' && (
+		<svg viewBox="0 0 760 190" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="16" y="24" width="230" height="142" rx="8" fill="none" stroke="#f6821f" stroke-width="1.8" />
+			<text x="131" y="50" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Cuenta del Cliente</text>
+			<text x="131" y="70" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="11">Propietario: Super Administrator</text>
+			<rect x="34" y="84" width="194" height="30" rx="5" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.2" />
+			<text x="131" y="103" text-anchor="middle" fill="currentColor" font-size="11">Dominio · Facturación · 2FA</text>
+			<rect x="34" y="122" width="194" height="30" rx="5" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.2" />
+			<text x="131" y="141" text-anchor="middle" fill="currentColor" font-size="11">Workers · D1 · KV · R2</text>
+
+			<line x1="246" y1="80" x2="326" y2="80" stroke="#f6821f" stroke-width="2" />
+			<polygon points="326,75 336,80 326,85" fill="#f6821f" />
+			<text x="291" y="70" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10">Invitación</text>
+			<text x="291" y="96" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="9.5">Sin contraseña</text>
+
+			<rect x="338" y="42" width="175" height="106" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.5" />
+			<text x="425" y="68" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Política de permisos</text>
+			<text x="425" y="90" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="10.5">Alcance limitado (Scope)</text>
+			<text x="425" y="109" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="10.5">Rol específico (Role)</text>
+			<text x="425" y="129" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="9.5">Revocable en cualquier momento</text>
+
+			<line x1="513" y1="95" x2="564" y2="95" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.6" />
+			<polygon points="564,90 574,95 564,100" fill="currentColor" fill-opacity="0.65" />
+
+			<rect x="576" y="42" width="168" height="106" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.5" />
+			<text x="660" y="68" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">Cuenta Profesional</text>
+			<text x="660" y="90" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="10.5">Desarrollador / Agencia</text>
+			<text x="660" y="110" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Correo propio + 2FA</text>
+			<text x="660" y="129" text-anchor="middle" fill="currentColor" fill-opacity="0.6" font-size="9.5">Sin acceso a facturación</text>
+		</svg>
+	)}
+
+	{variant === 'invite-policy-flow' && (
+		<svg viewBox="0 0 760 155" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="12" y="34" width="132" height="82" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="78" y="62" text-anchor="middle" fill="currentColor" font-size="11.5" font-weight="600">1. Members</text>
+			<text x="78" y="81" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.8">Manage Account</text>
+			<text x="78" y="98" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="9.5">Invite members</text>
+
+			<line x1="144" y1="75" x2="162" y2="75" stroke="#f6821f" stroke-width="1.8" />
+			<polygon points="162,70 171,75 162,80" fill="#f6821f" />
+
+			<rect x="172" y="34" width="128" height="82" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="236" y="62" text-anchor="middle" fill="currentColor" font-size="11.5" font-weight="600">2. Correo</text>
+			<text x="236" y="81" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.8">Email profesional</text>
+			<text x="236" y="98" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="9.5">del colaborador</text>
+
+			<line x1="300" y1="75" x2="318" y2="75" stroke="#f6821f" stroke-width="1.8" />
+			<polygon points="318,70 327,75 318,80" fill="#f6821f" />
+
+			<rect x="328" y="34" width="142" height="82" rx="7" fill="none" stroke="#f6821f" stroke-width="1.6" />
+			<text x="399" y="62" text-anchor="middle" fill="currentColor" font-size="11.5" font-weight="600">3. Política</text>
+			<text x="399" y="81" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="9.8">Alcance (Scope)</text>
+			<text x="399" y="98" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="9.8">+ Rol mínimo</text>
+
+			<line x1="470" y1="75" x2="488" y2="75" stroke="#f6821f" stroke-width="1.8" />
+			<polygon points="488,70 497,75 488,80" fill="#f6821f" />
+
+			<rect x="498" y="34" width="120" height="82" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="558" y="62" text-anchor="middle" fill="currentColor" font-size="11.5" font-weight="600">4. Envío</text>
+			<text x="558" y="81" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.8">Estado: Pending</text>
+			<text x="558" y="98" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="9.5">Email Cloudflare</text>
+
+			<line x1="618" y1="75" x2="636" y2="75" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.8" />
+			<polygon points="636,70 645,75 636,80" fill="currentColor" fill-opacity="0.65" />
+
+			<rect x="646" y="34" width="102" height="82" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="697" y="62" text-anchor="middle" fill="currentColor" font-size="11.5" font-weight="600">5. Activo</text>
+			<text x="697" y="81" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.8">Acepta y</text>
+			<text x="697" y="98" text-anchor="middle" fill="currentColor" fill-opacity="0.62" font-size="9.5">verifica acceso</text>
+		</svg>
+	)}
+
+	{variant === 'rbac-policy-model' && (
+		<svg viewBox="0 0 760 190" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<text x="380" y="26" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="600">Anatomía de una política de acceso en Cloudflare</text>
+
+			<rect x="20" y="48" width="190" height="114" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="115" y="75" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="600">Actor (Miembro)</text>
+			<text x="115" y="99" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="10.5">Correo verificado</text>
+			<text x="115" y="118" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">Desarrollador freelance</text>
+			<text x="115" y="137" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">o miembro de agencia</text>
+
+			<text x="233" y="110" text-anchor="middle" fill="#f6821f" font-size="22" font-weight="700">+</text>
+
+			<rect x="256" y="48" width="236" height="114" rx="8" fill="none" stroke="#f6821f" stroke-width="1.6" />
+			<text x="374" y="75" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="600">Alcance (Scope)</text>
+			<text x="374" y="98" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">• Toda la cuenta (Account)</text>
+			<text x="374" y="117" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">• Dominio o grupo de dominios</text>
+			<text x="374" y="136" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">• Recurso concreto (p. ej. Worker)</text>
+
+			<text x="515" y="110" text-anchor="middle" fill="#f6821f" font-size="22" font-weight="700">+</text>
+
+			<rect x="538" y="48" width="202" height="114" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="639" y="75" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="600">Rol (Role)</text>
+			<text x="639" y="98" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="10.5">Super Admin / Admin</text>
+			<text x="639" y="117" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="10.5">Workers Platform Admin</text>
+			<text x="639" y="136" text-anchor="middle" fill="currentColor" fill-opacity="0.7" font-size="10.5">DNS · Read-Only · Editor</text>
+		</svg>
+	)}
+
+	{variant === 'multi-client-switcher' && (
+		<svg viewBox="0 0 760 190" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="20" y="48" width="185" height="94" rx="8" fill="none" stroke="#f6821f" stroke-width="1.8" />
+			<text x="112" y="78" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="600">Cuenta Profesional</text>
+			<text x="112" y="99" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="10.5">dev@agencia.example</text>
+			<text x="112" y="118" text-anchor="middle" fill="currentColor" fill-opacity="0.65" font-size="10">2FA obligatorio + selector</text>
+
+			<line x1="205" y1="72" x2="274" y2="38" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+			<line x1="205" y1="95" x2="274" y2="95" stroke="#f6821f" stroke-width="1.8" />
+			<line x1="205" y1="118" x2="274" y2="152" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+
+			<rect x="278" y="14" width="460" height="46" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.3" />
+			<text x="296" y="41" fill="currentColor" font-size="11.5" font-weight="600">Cuenta Cliente A</text>
+			<text x="458" y="41" fill="currentColor" fill-opacity="0.7" font-size="10.5">cliente-a.com · Workers Platform Admin</text>
+
+			<rect x="278" y="72" width="460" height="46" rx="7" fill="none" stroke="#f6821f" stroke-width="1.5" />
+			<text x="296" y="99" fill="currentColor" font-size="11.5" font-weight="600">Cuenta Cliente B</text>
+			<text x="458" y="99" fill="currentColor" fill-opacity="0.72" font-size="10.5">cliente-b.es · Worker concreto (Editor)</text>
+
+			<rect x="278" y="130" width="460" height="46" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.3" />
+			<text x="296" y="157" fill="currentColor" font-size="11.5" font-weight="600">Cuenta Cliente C</text>
+			<text x="458" y="157" fill="currentColor" fill-opacity="0.7" font-size="10.5">cliente-c.net · DNS (solo zona staging)</text>
+		</svg>
+	)}
+
+	{variant === 'agency-client-lifecycle' && (
+		<svg viewBox="0 0 760 148" width="100%" role="img" aria-label={caption} xmlns="http://www.w3.org/2000/svg">
+			<rect x="12" y="34" width="114" height="78" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="69" y="61" text-anchor="middle" fill="currentColor" font-size="11" font-weight="600">1. Propiedad</text>
+			<text x="69" y="79" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.5">Cliente crea cuenta</text>
+			<text x="69" y="95" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.5">y activa dominio</text>
+
+			<line x1="126" y1="73" x2="138" y2="73" stroke="#f6821f" stroke-width="1.8" />
+			<polygon points="138,68 145,73 138,78" fill="#f6821f" />
+
+			<rect x="146" y="34" width="114" height="78" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="203" y="61" text-anchor="middle" fill="currentColor" font-size="11" font-weight="600">2. Invitación</text>
+			<text x="203" y="79" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.5">Rol mínimo y</text>
+			<text x="203" y="95" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.5">alcance acotado</text>
+
+			<line x1="260" y1="73" x2="272" y2="73" stroke="#f6821f" stroke-width="1.8" />
+			<polygon points="272,68 279,73 272,78" fill="#f6821f" />
+
+			<rect x="280" y="34" width="114" height="78" rx="7" fill="none" stroke="#f6821f" stroke-width="1.6" />
+			<text x="337" y="61" text-anchor="middle" fill="currentColor" font-size="11" font-weight="600">3. Acceso</text>
+			<text x="337" y="79" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="9.5">Aceptación y</text>
+			<text x="337" y="95" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="9.5">verificación 2FA</text>
+
+			<line x1="394" y1="73" x2="406" y2="73" stroke="#f6821f" stroke-width="1.8" />
+			<polygon points="406,68 413,73 406,78" fill="#f6821f" />
+
+			<rect x="414" y="34" width="114" height="78" rx="7" fill="none" stroke="#f6821f" stroke-width="1.6" />
+			<text x="471" y="61" text-anchor="middle" fill="currentColor" font-size="11" font-weight="600">4. Despliegue</text>
+			<text x="471" y="79" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="9.5">API Worker +</text>
+			<text x="471" y="95" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="9.5">pruebas reales</text>
+
+			<line x1="528" y1="73" x2="540" y2="73" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.8" />
+			<polygon points="540,68 547,73 540,78" fill="currentColor" fill-opacity="0.65" />
+
+			<rect x="548" y="34" width="96" height="78" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="596" y="61" text-anchor="middle" fill="currentColor" font-size="11" font-weight="600">5. Entrega</text>
+			<text x="596" y="79" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.5">Docs y control</text>
+			<text x="596" y="95" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.5">del propietario</text>
+
+			<line x1="644" y1="73" x2="656" y2="73" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.8" />
+			<polygon points="656,68 663,73 656,78" fill="currentColor" fill-opacity="0.65" />
+
+			<rect x="664" y="34" width="84" height="78" rx="7" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" />
+			<text x="706" y="61" text-anchor="middle" fill="currentColor" font-size="11" font-weight="600">6. Cierre</text>
+			<text x="706" y="79" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.5">Revocar</text>
+			<text x="706" y="95" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-size="9.5">acceso</text>
+		</svg>
+	)}
+
+	<figcaption>{caption}</figcaption>
+</figure>
