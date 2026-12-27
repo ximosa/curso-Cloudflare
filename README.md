@@ -89,9 +89,9 @@ git push origin main
 2. En GitHub, abre tu repositorio y ve a **Settings → Pages**.
 3. En **Build and deployment → Source**, selecciona **GitHub Actions**.
 4. Ve a la pestaña **Actions** y verifica que el workflow **Deploy to GitHub Pages** se ejecuta correctamente:
-   - Instala las dependencias con `npm ci` (si existe `package-lock.json`) o `npm install` (Node.js 22).
-   - Ejecuta `actions/configure-pages@v5` y `npm run build`.
-   - Sube la carpeta `./dist` como artefacto y la publica con `actions/deploy-pages@v4`.
+   - Instala las dependencias con `npm ci` (si existe `package-lock.json`) o `npm install` (Node.js 24).
+   - Ejecuta `actions/configure-pages@v6` y `npm run build`.
+   - Sube la carpeta `./dist` como artefacto y la publica con `actions/deploy-pages@v5`.
 5. Al finalizar, el curso estará disponible en:
    `https://ximosa.github.io/curso-Cloudflare/`
 
